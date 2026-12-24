@@ -997,7 +997,9 @@ function miniPaint(){
   const el=MINI.el;
   if(!el){ return; }
   const sp=miniSpan();
-  const d=sp?(sp[1]-sp[0]):(el.duration||0);
+  const span=(sp && (sp[1]-sp[0])>0)?(sp[1]-sp[0]):0;
+  const dur=(isFinite(el.duration)&&el.duration>0)?el.duration:0;
+  const d=span||dur;
   const c=sp?Math.max(0,(el.currentTime||0)-sp[0]):(el.currentTime||0);
   const fill=$('miniFill');
   if(fill) fill.style.width=(d?Math.min(100,Math.max(0,c/d*100)):0)+'%';
