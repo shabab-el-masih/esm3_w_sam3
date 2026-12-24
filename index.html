@@ -282,6 +282,12 @@ select.pill{appearance:none;text-align:center;min-width:74px}
   background:var(--card);color:var(--ink2);font-size:15px;font-weight:700;cursor:pointer}
 .fbtn.on{background:var(--header);color:#fff;border-color:var(--goldD)}
 
+/* ===== الحقوق ===== */
+.credits{margin-top:12px;border-top:1px dashed rgba(201,166,72,.5);padding-top:10px}
+.credits-h{font-size:12.5px;font-weight:800;color:var(--goldD);margin-bottom:4px}
+.credits a{color:var(--ink2);font-weight:800;text-decoration:underline}
+.credits-line{font-size:11.5px;color:var(--muted);text-align:center;margin:8px 0 0;line-height:1.6}
+.credits-line a{color:var(--ink2);font-weight:700}
 /* ===== الألعاب ===== */
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gcard{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);
@@ -428,6 +434,14 @@ select.pill{appearance:none;text-align:center;min-width:74px}
 
   <!-- ===== الإعدادات ===== -->
   <section id="sc-set" class="hidden">
+    <div class="card" id="aboutCard">
+      <h2>عن البرنامج</h2>
+      <p class="small muted" style="margin:4px 0 0">نص الكتاب المقدس من موقع الأنبا تكلا هيمانوت (سميث وفان دايك). التلاوة بصوت د. عادل نصحي.</p>
+      <div id="dramaticCredit" class="credits hidden">
+        <div class="credits-h">الصوت الدرامي</div>
+        <div id="dramaticCreditBody" class="small"></div>
+      </div>
+    </div>
     <div class="card">
       <h2>الإعدادات</h2>
       <div class="row" style="justify-content:space-between;align-items:center;margin-top:6px">
@@ -553,6 +567,7 @@ select.pill{appearance:none;text-align:center;min-width:74px}
       <button class="btn gold" id="btnReadStart">ابدأ التسميع</button>
       <button class="btn" id="btnReadListen">🔊 اسمع</button>
     </div>
+    <div id="dramaticCreditPlayer" class="credits-line hidden"></div>
     <div id="readPlayer"></div>
   </section>
 
@@ -3462,6 +3477,27 @@ async function ofPaint(b,c){
     };
   }
 }
+
+/* ===== حقوق الصوت الدرامي (تتحط هنا لما يوصل المفتاح) ===== */
+const DRAMATIC_CREDIT={provider:'', file:'', attribution:'', url:''};
+function renderCredits(){
+  const full=$('dramaticCredit'), body=$('dramaticCreditBody'), line=$('dramaticCreditPlayer');
+  const has=!!(DRAMATIC_CREDIT.provider||DRAMATIC_CREDIT.attribution);
+  if(full) full.classList.toggle('hidden', !has);
+  if(line) line.classList.toggle('hidden', !has);
+  if(!has) return;
+  const parts=[];
+  if(DRAMATIC_CREDIT.provider) parts.push(DRAMATIC_CREDIT.provider);
+  if(DRAMATIC_CREDIT.file) parts.push(DRAMATIC_CREDIT.file);
+  if(DRAMATIC_CREDIT.attribution) parts.push(DRAMATIC_CREDIT.attribution);
+  let html=parts.join(' · ');
+  if(DRAMATIC_CREDIT.url){
+    html+=' · <a href="'+DRAMATIC_CREDIT.url+'" target="_blank" rel="noopener noreferrer">المصدر</a>';
+  }
+  if(body) body.innerHTML=html;
+  if(line) line.innerHTML=html;
+}
+try{ document.addEventListener('DOMContentLoaded',renderCredits); }catch(e){}
 </script>
 </body>
 </html>
