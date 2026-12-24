@@ -209,11 +209,12 @@ nav button{background:none;border:0;font-family:inherit;font-size:11px;color:#c9
 nav button b{font-size:18px;font-weight:400;line-height:1}
 nav button.on{color:var(--gold)}
 /* ===== التسميع كلمة بكلمة (زي برنامج التحفيظ) ===== */
-#verseBox .verse{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:10px 64px 10px 12px}
-#verseBox .vnum{position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;
-  justify-content:center;background:var(--card);border:2px solid var(--border);font-weight:800;font-size:12px}
-/* كل كلمة خلية بمقاس محجوز ١٢×٤٠ — مفيش أي إزاحة لما الكلمة تتفتح */
+#verseBox{position:relative}
+#verseBox .verse{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:14px 64px 4px 6px}
+#verseBox .vnum{position:absolute;top:2px;right:4px;width:26px;height:26px;border-radius:50%;display:inline-flex;
+  align-items:center;justify-content:center;background:var(--card);border:2px solid var(--border);
+  font-weight:800;font-size:11px;opacity:.95}
+/* كل كلمة خلية بمقاس محجوز — مفيش أي إزاحة */
 #verseBox .w{position:relative;width:12px;height:40px;min-width:12px;flex:0 0 12px;display:inline-flex;
   align-items:center;justify-content:center;font-size:0;line-height:0;color:transparent;overflow:visible;
   border:0 !important;background:none !important;box-shadow:none !important;margin:0;padding:0}
@@ -221,18 +222,18 @@ nav button.on{color:var(--gold)}
 [data-theme="night"] #verseBox .w::before{background:rgba(230,230,238,.28)}
 #verseBox .w.ok::before{background:var(--green)}
 #verseBox .w.bad::before{background:var(--red)}
-/* الكلمة الحالية: مستطيل عايم فوق الخلية — مش بيزحزح أي حاجة */
-#verseBox .w.cur::before{background:transparent;box-shadow:0 0 0 2px var(--goldD) inset;border-radius:11px;width:12px;height:12px}
-#verseBox .w.cur::after{content:attr(data-t);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  min-width:46px;height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 11px;
-  background:var(--card);border:2px solid var(--goldD);border-radius:11px;font-size:19px;line-height:1.4;
-  color:var(--ink2);white-space:nowrap;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.16)}
-#verseBox .w.cur.ok::after{background:var(--green);border-color:var(--green);color:#fff}
-#verseBox .w.cur.bad::after{background:var(--red);border-color:var(--red);color:#fff}
+#verseBox .w.cur::before{background:transparent;box-shadow:0 0 0 2px var(--goldD) inset}
 #verseBox .w.lncur::before{box-shadow:0 0 0 4px rgba(242,201,76,.22)}
-/* أول كلمة في الآية: المستطيل يمتد للشمال عشان مايغطّيش دايرة رقم الآية */
-
 #verseBox .w.cur.lncur::before{box-shadow:0 0 0 2px var(--goldD) inset}
+/* مستطيل الكلمة الحالية: عنصر واحد عايم، بيتحط بالجافاسكريبت جوه حدود الكارت */
+#curWord{position:absolute;z-index:6;height:40px;display:inline-flex;align-items:center;justify-content:center;
+  padding:0 6px;background:var(--card);border:2px solid var(--goldD);border-radius:10px;
+  font-size:18px;line-height:1.4;color:var(--ink2);white-space:nowrap;box-sizing:border-box;
+  box-shadow:0 2px 8px rgba(0,0,0,.16);pointer-events:none}
+#curWord.ok{background:var(--green);border-color:var(--green);color:#fff}
+#curWord.bad{background:var(--red);border-color:var(--red);color:#fff}
+#curWord.hidden{display:none}
+body.voicemode #verseBox .vmore{display:none}
 /* شرائح المقطع + بادج أوفلاين */
 .topchips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 6px}
 .topchips .pill{font-size:12px;padding:4px 10px;min-height:34px}
@@ -696,7 +697,7 @@ select.pill{appearance:none;text-align:center;min-width:74px}
     </div>
 
     <div id="tapArea">
-      <div class="versebox" id="verseBox"></div>
+      <div class="versebox" id="verseBox"><div id="curWord" class="hidden"></div></div>
       <div class="controls">
         <button class="btn" id="btnWrong">غلطت</button>
         <button class="btn green" id="btnNext">الكلمة الجاية</button>
@@ -1891,8 +1892,9 @@ function startSession(b,c,from,to,repeat){
   updateProgress();
 }
 function renderVerseBox(){
-  const box=$('verseBox'); box.innerHTML='';
-  if(S.from===1 && psalmTitle(S.b,S.c)){ box.innerHTML=titleHtml(S.b,S.c,S.from); bindTitlePlay(box,S.b,S.c); }
+  const box=$('verseBox');
+  box.innerHTML='<div id="curWord" class="hidden"></div>';
+  if(S.from===1 && psalmTitle(S.b,S.c)){ box.insertAdjacentHTML('beforeend',titleHtml(S.b,S.c,S.from)); bindTitlePlay(box,S.b,S.c); }
   S.verses.forEach((vs,vi)=>{
     const d=document.createElement('div'); d.className='verse';
     d.dataset.k=keyOf(S.b,S.c,vs.n);
@@ -1923,7 +1925,31 @@ function paintWords(){
     if(el){ el.classList.add('cur'); const v=el.closest('.verse'); if(v) v.classList.add('cur'); }
   }
   lineMark();
+  curWordPaint();
 }
+/* مستطيل الكلمة الحالية: بيقعد فوق نقطتها بالظبط ومحصور جوه حدود الشاشة */
+function curWordPaint(){
+  const box=$('verseBox'), cw=$('curWord');
+  if(!box || !cw) return;
+  if(!S || S.idx>=S.flat.length || !document.body.classList.contains('voicemode')){ cw.classList.add('hidden'); return; }
+  const f=S.flat[S.idx], cell=$('w-'+f.vi+'-'+f.wi);
+  if(!cell){ cw.classList.add('hidden'); return; }
+  const w=S.verses[f.vi].words[f.wi];
+  cw.textContent=w.raw;
+  cw.className=(w.state===1?'ok':w.state===2?'bad':'');
+  cw.classList.remove('hidden');
+  const op=cw.offsetParent||box, or=op.getBoundingClientRect();
+  const ox=or.left+op.clientLeft, oy=or.top+op.clientTop, innerW=op.clientWidth;
+  const cr=cell.getBoundingClientRect(), wr=cw.getBoundingClientRect();
+  const bw=wr.width||46, bh=wr.height||40;
+  let left=(cr.left+cr.width/2)-ox-bw/2;
+  const minL=4, maxL=innerW-bw-4;
+  if(maxL>=minL) left=Math.max(minL,Math.min(maxL,left));
+  const top=(cr.top+cr.height/2)-oy-bh/2;
+  cw.style.left=(Math.round(left*2)/2)+'px';
+  cw.style.top=(Math.round(top*2)/2)+'px';
+}
+window.addEventListener('resize',()=>{ try{ curWordPaint(); }catch(e){} });
 /* السطر الحالي كوحدة: كل الكلمات اللي على نفس سطر الكلمة الحالية بتتظلّل معاها */
 function lineMark(){
   const box=$('verseBox'); if(!box) return;

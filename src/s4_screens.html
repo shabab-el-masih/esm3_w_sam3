@@ -375,8 +375,9 @@ function startSession(b,c,from,to,repeat){
   updateProgress();
 }
 function renderVerseBox(){
-  const box=$('verseBox'); box.innerHTML='';
-  if(S.from===1 && psalmTitle(S.b,S.c)){ box.innerHTML=titleHtml(S.b,S.c,S.from); bindTitlePlay(box,S.b,S.c); }
+  const box=$('verseBox');
+  box.innerHTML='<div id="curWord" class="hidden"></div>';
+  if(S.from===1 && psalmTitle(S.b,S.c)){ box.insertAdjacentHTML('beforeend',titleHtml(S.b,S.c,S.from)); bindTitlePlay(box,S.b,S.c); }
   S.verses.forEach((vs,vi)=>{
     const d=document.createElement('div'); d.className='verse';
     d.dataset.k=keyOf(S.b,S.c,vs.n);
@@ -407,7 +408,31 @@ function paintWords(){
     if(el){ el.classList.add('cur'); const v=el.closest('.verse'); if(v) v.classList.add('cur'); }
   }
   lineMark();
+  curWordPaint();
 }
+/* مستطيل الكلمة الحالية: بيقعد فوق نقطتها بالظبط ومحصور جوه حدود الشاشة */
+function curWordPaint(){
+  const box=$('verseBox'), cw=$('curWord');
+  if(!box || !cw) return;
+  if(!S || S.idx>=S.flat.length || !document.body.classList.contains('voicemode')){ cw.classList.add('hidden'); return; }
+  const f=S.flat[S.idx], cell=$('w-'+f.vi+'-'+f.wi);
+  if(!cell){ cw.classList.add('hidden'); return; }
+  const w=S.verses[f.vi].words[f.wi];
+  cw.textContent=w.raw;
+  cw.className=(w.state===1?'ok':w.state===2?'bad':'');
+  cw.classList.remove('hidden');
+  const op=cw.offsetParent||box, or=op.getBoundingClientRect();
+  const ox=or.left+op.clientLeft, oy=or.top+op.clientTop, innerW=op.clientWidth;
+  const cr=cell.getBoundingClientRect(), wr=cw.getBoundingClientRect();
+  const bw=wr.width||46, bh=wr.height||40;
+  let left=(cr.left+cr.width/2)-ox-bw/2;
+  const minL=4, maxL=innerW-bw-4;
+  if(maxL>=minL) left=Math.max(minL,Math.min(maxL,left));
+  const top=(cr.top+cr.height/2)-oy-bh/2;
+  cw.style.left=(Math.round(left*2)/2)+'px';
+  cw.style.top=(Math.round(top*2)/2)+'px';
+}
+window.addEventListener('resize',()=>{ try{ curWordPaint(); }catch(e){} });
 /* السطر الحالي كوحدة: كل الكلمات اللي على نفس سطر الكلمة الحالية بتتظلّل معاها */
 function lineMark(){
   const box=$('verseBox'); if(!box) return;
