@@ -378,6 +378,7 @@ function miniBind(el,label,ctx){
   miniModePaint();
   const t=$('miniTitle'); if(t) t.textContent=MINI.label;
   b.classList.remove('hidden');
+  miniNextChShow(false);
   if(!el.__miniHooked){
     el.__miniHooked=1;
     el.addEventListener('timeupdate',()=>{ if(MINI.el===el) miniPaint(); });
@@ -402,6 +403,8 @@ function onTrackEnd(el){
     return;
   }
   if(m==='shuffle'){ miniRandom(); return; }
+  /* جلسة مستمرة: خلص الإصحاح → الإصحاح اللي بعده (بس لو صوته محمّل محليًا) */
+  if(c && c.cont){ nextChapterFlow(c); return; }
   if(!miniStep(1)) miniHide();
 }
 function miniRandom(){
@@ -418,6 +421,54 @@ function miniRandom(){
   const t=verseTime(c.b,c.c,v);
   if(!t){ miniHide(); return; }
   playRange(c.b,c.c,t[0],Math.max(0.8,t[1]-t[0]),ref(c.b,c.c,v),{type:c.type,b:c.b,c:c.c,v:v,from:c.from,to:c.to});
+}
+/* خلص الإصحاح: بنكمّل لو الصوت اللي بعده محمّل على الجهاز (IndexedDB/الجسر).
+   لو لسه من النت مانقطعش الصوت — بنقف ونوري زرار «الإصحاح اللي بعده». */
+let NEXTCH=null;
+async function nextChapterFlow(c){
+  const nb=nextChapterRef(c.b,c.c);
+  const t=$('miniTitle');
+  if(!nb){ NEXTCH=null; miniNextChShow(false); miniHide(); return; }
+  let local=false;
+  try{ local = (typeof ofHas==='function') ? await ofHas(nb.b,nb.c,!!st.music) : false; }catch(e){ local=false; }
+  if(local){
+    NEXTCH=nb; miniNextChShow(false);
+    if(t) t.textContent='بيحمّل الإصحاح اللي بعده…';
+    goNextChapter(nb);
+    return;
+  }
+  NEXTCH=nb;
+  if(t) t.textContent='خلص الإصحاح — '+ref(nb.b,nb.c)+' جاهز بعد ما تنزّله';
+  miniNextChShow(true);
+}
+function goNextChapter(nb){
+  if(!nb) return;
+  const t=$('miniTitle');
+  if(t) t.textContent='بيحمّل الإصحاح اللي بعده…';
+  const c=MINI.ctx;
+  if(c && c.type==='listen' && typeof openListen==='function'){
+    openListen(nb.b,nb.c,1); listenPlayFrom(1); return;
+  }
+  if(c && c.type==='verse' && typeof openSheet==='function' && typeof SH!=='undefined' && SH
+     && !$('sheetWrap').classList.contains('hidden')){
+    openSheet(nb.b,nb.c,1,true);
+  }
+  playChapterFrom(nb.b,nb.c);
+}
+function playChapterFrom(b,c){
+  const t=verseTime(b,c,1);
+  if(!t){ miniHide(); return; }
+  const el=getAudio(b,c);
+  AU.stopAt=0;
+  seekReady(el, t[0], ()=>{ el.play().catch(()=>{}); });
+  miniBind(el, ref(b,c)+' — بصوت د. عادل نصحي', {type:'chapter',b:b,c:c,v:1,cont:true});
+  contWatch(el, MINI.ctx);
+  miniNextChShow(false);
+}
+function miniNextChShow(on){
+  const b=$('miniNextCh'); if(!b) return;
+  b.classList.toggle('hidden', !on);
+  setTimeout(miniPad,0);
 }
 function miniHide(){
   const b=miniEl(); if(!b) return;
@@ -496,6 +547,7 @@ $('miniMode').onclick=()=>{
   const el=MINI.el;
   if(el){ try{ el.playbackRate=miniRate(); }catch(e){} }
 };
+$('miniNextCh').onclick=()=>{ goNextChapter(NEXTCH); };
 $('miniPrev').onclick=()=>miniStep(-1);
 $('miniNext').onclick=()=>miniStep(1);
 function prevChapterRef(b,c){

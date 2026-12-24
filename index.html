@@ -177,6 +177,9 @@ body.navhidden #mini{bottom:6px}
 #mini .mtrack{height:5px;background:#0a1738;border-radius:3px;overflow:hidden}
 #mini .mtrack b{display:block;height:100%;width:0;background:#f2c94c}
 #mini .mtimes{flex:0 0 auto;color:#ffe9a8;font-size:10.5px;font-weight:800;direction:ltr;white-space:nowrap}
+#mini .mininext{width:100%;margin-top:4px;background:#132a63;border:2px solid #d4a017;color:#ffe9a8;
+  border-radius:9px;font-family:inherit;font-weight:800;font-size:11.5px;padding:4px 6px;cursor:pointer;line-height:1.2}
+#mini .mininext.hidden{display:none}
 #mini .mbtn svg{display:block}
 #mini .mbtn{flex:0 0 auto;font-family:inherit;font-weight:900;font-size:13px;border:2px solid #d4a017;
   border-radius:9px;background:#132a63;color:#ffe9a8;padding:3px 5px;min-width:30px;height:32px;
@@ -192,6 +195,10 @@ nav button{background:none;border:0;font-family:inherit;font-size:11px;color:#c9
   flex-direction:column;align-items:center;gap:3px;padding:4px 8px;cursor:pointer;font-weight:700}
 nav button b{font-size:18px;font-weight:400;line-height:1}
 nav button.on{color:var(--gold)}
+/* مؤشر الموضع على مستوى السطر: السطر الحالي كله بيتظلّل كوحدة واحدة */
+#verseBox .verse .w.lncur{background:rgba(242,201,76,.34);border-radius:7px;
+  box-shadow:0 0 0 3px rgba(242,201,76,.14)}
+[data-theme="night"] #verseBox .verse .w.lncur{background:rgba(242,201,76,.22);box-shadow:0 0 0 3px rgba(242,201,76,.10)}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .micbar{display:block;text-align:center;background:var(--card);border:2px solid var(--border);
@@ -764,6 +771,7 @@ select.pill{appearance:none;text-align:center;min-width:74px}
   <div class="mmain">
     <div class="mtitle" id="miniTitle">—</div>
     <div class="mprog" id="miniProg"><div class="mtrack"><b id="miniFill"></b></div></div>
+    <button class="mininext hidden" id="miniNextCh">الإصحاح اللي بعده ›</button>
   </div>
   <div class="mtimes"><span id="miniTime">—:— / —:—</span></div>
   <button class="mbtn" id="miniClose" aria-label="قفل المشغّل">✕</button>
@@ -1157,6 +1165,7 @@ function miniBind(el,label,ctx){
   miniModePaint();
   const t=$('miniTitle'); if(t) t.textContent=MINI.label;
   b.classList.remove('hidden');
+  miniNextChShow(false);
   if(!el.__miniHooked){
     el.__miniHooked=1;
     el.addEventListener('timeupdate',()=>{ if(MINI.el===el) miniPaint(); });
@@ -1181,6 +1190,8 @@ function onTrackEnd(el){
     return;
   }
   if(m==='shuffle'){ miniRandom(); return; }
+  /* جلسة مستمرة: خلص الإصحاح → الإصحاح اللي بعده (بس لو صوته محمّل محليًا) */
+  if(c && c.cont){ nextChapterFlow(c); return; }
   if(!miniStep(1)) miniHide();
 }
 function miniRandom(){
@@ -1197,6 +1208,54 @@ function miniRandom(){
   const t=verseTime(c.b,c.c,v);
   if(!t){ miniHide(); return; }
   playRange(c.b,c.c,t[0],Math.max(0.8,t[1]-t[0]),ref(c.b,c.c,v),{type:c.type,b:c.b,c:c.c,v:v,from:c.from,to:c.to});
+}
+/* خلص الإصحاح: بنكمّل لو الصوت اللي بعده محمّل على الجهاز (IndexedDB/الجسر).
+   لو لسه من النت مانقطعش الصوت — بنقف ونوري زرار «الإصحاح اللي بعده». */
+let NEXTCH=null;
+async function nextChapterFlow(c){
+  const nb=nextChapterRef(c.b,c.c);
+  const t=$('miniTitle');
+  if(!nb){ NEXTCH=null; miniNextChShow(false); miniHide(); return; }
+  let local=false;
+  try{ local = (typeof ofHas==='function') ? await ofHas(nb.b,nb.c,!!st.music) : false; }catch(e){ local=false; }
+  if(local){
+    NEXTCH=nb; miniNextChShow(false);
+    if(t) t.textContent='بيحمّل الإصحاح اللي بعده…';
+    goNextChapter(nb);
+    return;
+  }
+  NEXTCH=nb;
+  if(t) t.textContent='خلص الإصحاح — '+ref(nb.b,nb.c)+' جاهز بعد ما تنزّله';
+  miniNextChShow(true);
+}
+function goNextChapter(nb){
+  if(!nb) return;
+  const t=$('miniTitle');
+  if(t) t.textContent='بيحمّل الإصحاح اللي بعده…';
+  const c=MINI.ctx;
+  if(c && c.type==='listen' && typeof openListen==='function'){
+    openListen(nb.b,nb.c,1); listenPlayFrom(1); return;
+  }
+  if(c && c.type==='verse' && typeof openSheet==='function' && typeof SH!=='undefined' && SH
+     && !$('sheetWrap').classList.contains('hidden')){
+    openSheet(nb.b,nb.c,1,true);
+  }
+  playChapterFrom(nb.b,nb.c);
+}
+function playChapterFrom(b,c){
+  const t=verseTime(b,c,1);
+  if(!t){ miniHide(); return; }
+  const el=getAudio(b,c);
+  AU.stopAt=0;
+  seekReady(el, t[0], ()=>{ el.play().catch(()=>{}); });
+  miniBind(el, ref(b,c)+' — بصوت د. عادل نصحي', {type:'chapter',b:b,c:c,v:1,cont:true});
+  contWatch(el, MINI.ctx);
+  miniNextChShow(false);
+}
+function miniNextChShow(on){
+  const b=$('miniNextCh'); if(!b) return;
+  b.classList.toggle('hidden', !on);
+  setTimeout(miniPad,0);
 }
 function miniHide(){
   const b=miniEl(); if(!b) return;
@@ -1275,6 +1334,7 @@ $('miniMode').onclick=()=>{
   const el=MINI.el;
   if(el){ try{ el.playbackRate=miniRate(); }catch(e){} }
 };
+$('miniNextCh').onclick=()=>{ goNextChapter(NEXTCH); };
 $('miniPrev').onclick=()=>miniStep(-1);
 $('miniNext').onclick=()=>miniStep(1);
 function prevChapterRef(b,c){
@@ -1737,7 +1797,23 @@ function paintWords(){
     const f=S.flat[S.idx], el=$('w-'+f.vi+'-'+f.wi);
     if(el){ el.classList.add('cur'); const v=el.closest('.verse'); if(v) v.classList.add('cur'); }
   }
+  lineMark();
 }
+/* السطر الحالي كوحدة: كل الكلمات اللي على نفس سطر الكلمة الحالية بتتظلّل معاها */
+function lineMark(){
+  const box=$('verseBox'); if(!box) return;
+  box.querySelectorAll('.w.lncur').forEach(e=>e.classList.remove('lncur'));
+  if(!S || S.idx>=S.flat.length) return;
+  const f=S.flat[S.idx];
+  const cur=$('w-'+f.vi+'-'+f.wi); if(!cur) return;
+  const verse=cur.closest('.verse'); if(!verse) return;
+  const top=cur.getBoundingClientRect().top, h=cur.getBoundingClientRect().height||18;
+  verse.querySelectorAll('.w').forEach(w=>{
+    const r=w.getBoundingClientRect();
+    if(Math.abs(r.top-top)<Math.max(6,h*0.5)) w.classList.add('lncur');
+  });
+}
+window.addEventListener('resize',()=>{ try{ lineMark(); }catch(e){} });
 function recount(){
   let c=0,w=0;
   S.verses.forEach(v=>v.words.forEach(x=>{ if(x.state===1)c++; else if(x.state===2)w++; }));
