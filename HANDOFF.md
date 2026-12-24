@@ -49,3 +49,14 @@
 ## أدوات الفحص الجاهزة (في `/workspace/ehfaz5/` لو الـworkspace عاش)
 - `h.py` = هاريست كروم هيدلس: قياس + سكرين + أخطاء كونسول. الاستخدام: `python3 h.py t_xxx.py` (الملف بيعرّف `SETUP`/`MEASURE`/`SHOT`/`EXTRA`/`WAIT`).
 - `t_room.py` = اختبار الغرفة بحسابين (نسختين كروم).
+
+## جسر الأندرويد للتسميع بالصوت (٢٥ ديسمبر ٢٠٢٦)
+البرنامج بيقول لمستخدم الـAPK الحالة الصح بدل ما يقول «افتح في كروم». الـwrapper لازم يوفر حاجتين:
+
+1. `window.EHFAZ_APP = true` (أو UA فيه `EhfazKitabak`).
+2. `window.EHFAZ_SR`:
+   - `available()` → ترجع `true` بس لو التعرّف على الجهاز شغال فعلاً لأجل `ar-EG` (مش بس الموجود — لازم متأكد إنه أوفلاين).
+   - `start({lang:'ar-EG'})` / `stop()`، والنتايج ترجع بـ `window.EHFAZ_SR_ON({type:'partial'|'final'|'error'|'end', text, code})`.
+   - الموصى به على أندرويد: `SpeechRecognizer.createSpeechRecognizer()` + `RecognizerIntent.EXTRA_PREFER_OFFLINE`، و`checkRecognitionSupport()` + `triggerModelDownload()` (API 33) عشان البرنامج ينزّل حزمة العربية بنفسه بدل ما يبعت المستخدم للإعدادات. (`createOnDeviceSpeechRecognizer`/`isOnDeviceRecognitionAvailable` بقت deprecated لصالح الطريق ده.)
+
+الحالات المقيسة في `voiceStatus()`: `ok` (متصفح) · `native` (جسر شغال) · `apkpack` (جسر موجود وحزمة العربية ناقصة) · `apk` (نسخة أندرويد من غير محرك) · `webview` (تطبيق تاني: تليجرام/فيسبوك) · `nosr` (متصفح قديم) · `insecure`. أي حالة غير `ok` بتخلّي الوضع «بالضغط» والمايك مقفول برسالة واضحة.

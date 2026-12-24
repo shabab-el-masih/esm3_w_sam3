@@ -5,9 +5,24 @@ function inAppBrowser(){
   if(proto==='content:'||proto==='file:' && /Android/.test(ua) && !/Chrome\/[0-9.]+ Mobile/.test(ua)) return true;
   return /\bwv\b|FBAN|FBAV|Instagram|Telegram|Line\/|Snapchat|MicroMessenger|; wv\)/i.test(ua);
 }
+/* نسخة الأندرويد بتاعتنا: الـwrapper بيحط EHFAZ_APP (وبيوفر محرك الصوت في EHFAZ_SR) */
+function ownApp(){
+  try{
+    if(window.EHFAZ_APP) return true;
+    return /EhfazKitabak|Esma3WaSamma3/i.test(navigator.userAgent||'');
+  }catch(e){ return false; }
+}
 function voiceStatus(){
   const SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!window.isSecureContext) return {ok:false, code:'insecure', msg:'التسميع بالصوت محتاج البرنامج يتفتح من لينك https أو من جوه نسخة الأندرويد (APK). من ملف محلي أو http المتصفح بيمنع المايك.'};
+  if(ownApp()){
+    const n=window.EHFAZ_SR;
+    let avail=false;
+    if(n && typeof n.available==='function'){ try{ avail=!!n.available(); }catch(e){} }
+    if(avail) return {ok:true, code:'native', msg:''};
+    if(n) return {ok:false, code:'apkpack', msg:'التسميع بالصوت محتاج حزمة اللغة العربية (ar-EG) على الجهاز. نزّلها من: الإعدادات ← النظام ← اللغات ← التعرّف على الصوت ← عربي (مصر) — أو من جوه الإعدادات السريعة هنا. لحد ما تنزّلها كمّل «بالضغط» أو «بالكتابة».'};
+    return {ok:false, code:'apk', msg:'التسميع بالصوت جوه نسخة الأندرويد محتاج محرك تعرّف على الجهاز، وده لسه مش متاح في النسخة اللي معاك. كمّل دلوقتي «بالضغط» (الكلمة الجاية) أو «بالكتابة» — تقدّمك بيتسجّل عادي.'};
+  }
   if(inAppBrowser()) return {ok:false, code:'webview', msg:'انت فاتح البرنامج من جوه تطبيق تاني (تليجرام/فيسبوك/انستجرام)، والتطبيقات دي مش بتسمح بالتعرّف على الصوت. افتح نفس الملف في كروم.'};
   if(!SRx) return {ok:false, code:'nosr', msg:'المتصفح اللي انت فاتح بيه البرنامج مش بيدعم التسميع بالصوت. افتح البرنامج في كروم — أو استخدم «الكلمة الجاية» و«بالكتابة».'};
   return {ok:true, code:'ok', msg:''};
@@ -363,7 +378,7 @@ function startSession(b,c,from,to,repeat){
   $('typeBox').value='';
   $('heard').textContent='';
   const vsx=voiceStatus();
-  if(!vsx.ok && vsx.code==='nosr') S.mode='tap';
+  if(!vsx.ok) S.mode='tap';
   setNote(vsx.ok ? 'دوس «ابدأ التسميع بالصوت» واقرأ من حفظك، وهنعلم الكلمات واحدة واحدة.' : vsx.msg);
   setStat('جاهز'); micWaveOn(false);
   $('btnMic').disabled = !vsx.ok;
@@ -848,9 +863,11 @@ function startRec(){
     };
     rec.onerror=e=>{
       if(e.error==='not-allowed'||e.error==='service-not-allowed'){
-        setNote(inAppBrowser()
-          ? 'التطبيق اللي فاتح منه البرنامج مش بيسمح بالمايك. افتح الملف في كروم.'
-          : 'محتاج تسمح للبرنامج باستخدام المايك من إعدادات المتصفح.');
+        setNote(ownApp()
+          ? 'البرنامج محتاج إذن المايك. من إعدادات الموبايل ← التطبيقات ← اسمع وسمّع ← الأذونات ← الميكروفون ← سماح.'
+          : inAppBrowser()
+            ? 'التطبيق اللي فاتح منه البرنامج مش بيسمح بالمايك. افتح الملف في كروم.'
+            : 'محتاج تسمح للبرنامج باستخدام المايك من إعدادات المتصفح.');
         stopVoice();
       }
       else if(e.error==='network'){ setNote('التسميع بالصوت في كروم محتاج نت. لو النت قطع استخدم «الكلمة الجاية».'); }
