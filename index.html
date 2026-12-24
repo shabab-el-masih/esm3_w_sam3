@@ -603,6 +603,11 @@ select.pill{appearance:none;text-align:center;min-width:74px}
       <p class="hintline">اقرأ الكلمة من حفظك. صح؟ دوس «الكلمة الجاية». غلطت؟ دوس «غلطت» وهنسمّعك الكلمة بعد ثانيتين بصوت عادل نصحي.</p>
     </div>
 
+    <div id="orderArea" class="hidden">
+      <div class="gbuilt" id="ordBuilt"></div>
+      <div class="gorder" id="ordPool"></div>
+      <p class="hintline">دوس على الكلمات بالترتيب الصح. الكلمة الغلط هتتنفض.</p>
+    </div>
     <div id="typeArea" class="hidden">
       <textarea id="typeBox" placeholder="اكتب الآيات من حفظك هنا…" spellcheck="false"></textarea>
       <div class="controls" style="grid-template-columns:2fr 1fr">
@@ -1679,7 +1684,9 @@ function applyMode(){
   const mn=$('modeNote'); if(mn) mn.classList.toggle('hidden', m==='voice');
   $('tapArea').classList.toggle('hidden', m==='type');
   $('typeArea').classList.toggle('hidden', m!=='type');
-  const MNAME={voice:'بالصوت',tap:'بالضغط',type:'بالكتابة'};
+  $('orderArea').classList.toggle('hidden', m!=='order');
+  if(m==='order') ordInit();
+  const MNAME={voice:'بالصوت',tap:'بالضغط',type:'بالكتابة',order:'ترتيب الكلمات'};
   $('btnMode').textContent = MNAME[m];
   $('btnMode').setAttribute('aria-label','الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير');
   $('btnMode').title='الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير';
@@ -1732,9 +1739,39 @@ $('btnExitTasmi').onclick=()=>{
   stopVoice(); if(typeof micClose==='function') micClose(); clearTimeout(corrTimer); S=null;
   if(b!==null) openRead(b,c,f,t); else go('home');   // نرجع للآية اللي كان بيقراها
 };
+let ORD={pool:[],built:[]};
+function ordInit(){
+  if(!S) return;
+  const ws=S.flat.map(f=>S.verses[f.vi].words[f.wi]);
+  ORD.pool=ws.slice().sort(()=>Math.random()-0.5);
+  ORD.built=[];
+  ordPaint();
+}
+function ordPaint(){
+  const pool=$('ordPool'), built=$('ordBuilt'); if(!pool||!built) return;
+  pool.innerHTML=ORD.pool.map((w,i)=>'<button class="gword" data-i="'+i+'">'+w.raw+'</button>').join('')||'<span class="small muted">خلصت ✓</span>';
+  built.innerHTML=ORD.built.map(w=>'<span class="gword built">'+w.raw+'</span>').join('')||'<span class="small muted">الآية هتتبني هنا</span>';
+  pool.querySelectorAll('.gword').forEach(el=>el.onclick=()=>ordTap(+el.dataset.i,el));
+}
+function ordTap(i,el){
+  if(!S||!S.flat.length) return;
+  const f=S.flat[ORD.built.length]; if(!f) return;
+  const expect=S.verses[f.vi].words[f.wi];
+  const w=ORD.pool[i];
+  if(w && w.raw===expect.raw){
+    ORD.built.push(w); ORD.pool.splice(i,1);
+    try{ gTone('ok'); }catch(e){}
+    S.verses[f.vi].words[f.wi].state=1;
+    S.idx=ORD.built.length; recount(); paintWords(); ordPaint();
+    if(ORD.built.length===S.flat.length){ setTimeout(()=>{ endOrWait(); },400); }
+  }else{
+    try{ gTone('bad'); }catch(e){}
+    if(el){ el.classList.add('wrong'); setTimeout(()=>el.classList.remove('wrong'),400); }
+  }
+}
 $('btnMode').onclick=()=>{
   if(!S) return;
-  S.mode = S.mode==='voice'?'tap':S.mode==='tap'?'type':'voice';
+  S.mode = S.mode==='voice'?'tap':S.mode==='tap'?'type':S.mode==='type'?'order':'voice';
   applyMode();
   if(S.mode==='type') $('typeBox').focus();
 };
