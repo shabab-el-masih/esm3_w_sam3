@@ -286,7 +286,7 @@ select.pill{appearance:none;text-align:center;min-width:74px}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gcard{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);
   border:2px solid var(--border);border-radius:14px;padding:12px 8px;font-family:inherit;cursor:pointer;color:var(--ink2)}
-.gcard .gi{font-size:22px}
+.gcard .gi{display:flex;align-items:center;justify-content:center;color:var(--goldD);height:26px}
 .gcard b{font-size:13.5px;font-weight:800}
 .gcard .gd{font-size:11px;color:var(--muted);text-align:center;line-height:1.5}
 .ghead{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:10px}
@@ -3031,16 +3031,16 @@ function qWho(){
   return {q:x.t, sub:'الآية دي مكتوبة في أنهي إنجيل؟', options:opts, correct:opts.indexOf(right), kind:'gospel'};
 }
 const GAMES=[
-  {id:'complete',name:'كمّل الآية',icon:'✳️',desc:'أول كلمات و٤ اختيارات للتكملة',build:qComplete},
-  {id:'missing',name:'الكلمة الناقصة',icon:'⬜',desc:'كلمة مطموسة واختار الصح',build:qMissing},
-  {id:'tf',name:'صح ولا غلط',icon:'⚖️',desc:'آية متبدّل فيها كلمة',build:qTrueFalse},
-  {id:'order',name:'رتّب الآية',icon:'🔢',desc:'دوس على الكلمات بالترتيب',build:qOrder},
-  {id:'book',name:'أنهي سفر؟',icon:'📚',desc:'من الآية تعرف السفر',build:qBook},
-  {id:'chapter',name:'أنهي إصحاح؟',icon:'#️⃣',desc:'٤ اختيارات من نفس السفر',build:qChapter},
-  {id:'kind',name:'مزمور ولا إنجيل؟',icon:'🎵',desc:'تصنيف سريع',build:qKind},
-  {id:'speed',name:'تحدي السرعة',icon:'⏱️',desc:'٦٠ ثانية وأقصى عدد صح',build:null},
-  {id:'teams',name:'مسابقة الفرق',icon:'👥',desc:'٢–٤ فرق على نفس الموبايل',build:null,group:true},
-  {id:'memory',name:'تحدي الحفظ الجماعي',icon:'🧠',desc:'٢٠ ثانية حفظ وبعدها فراغات',build:null,group:true}
+  {id:'complete',name:'كمّل الآية',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/><path d="M4 19h8"/></svg>',desc:'أول كلمات و٤ اختيارات للتكملة',build:qComplete},
+  {id:'missing',name:'الكلمة الناقصة',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3" stroke-dasharray="4 3"/><path d="M9 12h6"/></svg>',desc:'كلمة مطموسة واختار الصح',build:qMissing},
+  {id:'tf',name:'صح ولا غلط',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h6M8 7v10"/><path d="M14 9l6 6M20 9l-6 6"/></svg>',desc:'آية متبدّل فيها كلمة',build:qTrueFalse},
+  {id:'order',name:'رتّب الآية',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h1M4 12h1M4 18h1"/></svg>',desc:'دوس على الكلمات بالترتيب',build:qOrder},
+  {id:'book',name:'أنهي سفر؟',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 3v18"/></svg>',desc:'من الآية تعرف السفر',build:qBook},
+  {id:'chapter',name:'أنهي إصحاح؟',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>',desc:'٤ اختيارات من نفس السفر',build:qChapter},
+  {id:'kind',name:'مزمور ولا إنجيل؟',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="3"/><path d="M10 17V6l9-2v9"/><circle cx="16" cy="15" r="3"/></svg>',desc:'تصنيف سريع',build:qKind},
+  {id:'speed',name:'تحدي السرعة',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',desc:'٦٠ ثانية وأقصى عدد صح',build:null},
+  {id:'teams',name:'مسابقة الفرق',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20c0-2.5 2-4 4-4s3 1.5 3 4"/></svg>',desc:'٢–٤ فرق على نفس الموبايل',build:null,group:true},
+  {id:'memory',name:'تحدي الحفظ الجماعي',icon:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 00-3 11v3h6v-3a6 6 0 00-3-11z"/><path d="M10 20h4"/></svg>',desc:'٢٠ ثانية حفظ وبعدها فراغات',build:null,group:true}
 ];
 let GT=null; /* حالة اللعبة الحالية */
 function gStart(id,teams){
@@ -3145,7 +3145,7 @@ function gHub(){
     '<h2 style="margin:16px 0 8px">ألعاب جماعية</h2><div class="ggrid">'+team.map(card).join('')+'</div>';
   box.querySelectorAll('.gcard').forEach(b=>b.onclick=()=>{
     const id=b.dataset.g;
-    if(id==='teams'||id==='memory'){ gTeamSetup(id); }
+    if(id==='teams'||id==='memory'){ gRoom(); }
     else { gStart(id); }
   });
 }
@@ -3180,6 +3180,39 @@ function gTeamSetup(id){
   });
   window.__gOpen=()=>{ go('games'); gHub(); };
 })();
+
+/* ===== مُوصّل الشبكة (للجماعية الأونلاين بس) ===== */
+const NET={ready:false,url:'',send:function(){return false;},on:function(){},join:function(){return false;}};
+function netOnline(){ try{ return navigator.onLine!==false; }catch(e){ return false; } }
+function netUsable(){ return !!(NET.ready && netOnline()); }
+function gRoom(){
+  const box=$('gHub'); if(!box) return;
+  if(!netUsable()){
+    box.innerHTML='<h2 style="margin:0 0 8px">غرفة أونلاين</h2>'+
+      '<p class="small muted">اللعب الجماعي أونلاين محتاج نت. من غير نت، العب على نفس الموبايل.</p>'+
+      '<button class="btn block gold" id="gLocal" style="margin-top:12px">العب على نفس الموبايل</button>'+
+      '<button class="btn ghost block" id="gBack2" style="margin-top:8px">رجوع</button>';
+    $('gLocal').onclick=()=>gTeamSetup('teams');
+    $('gBack2').onclick=gHub;
+    return;
+  }
+  box.innerHTML='<h2 style="margin:0 0 8px">غرفة أونلاين</h2>'+
+    '<button class="btn block gold" id="gNewRoom">اعمل غرفة جديدة</button>'+
+    '<div class="row eq" style="margin-top:10px"><input id="gCode" class="pill" inputmode="text" maxlength="6" placeholder="كود الغرفة" style="text-align:center;font-weight:800"><button class="btn" id="gJoin">دخول</button></div>'+
+    '<button class="btn ghost block" id="gBack3" style="margin-top:10px">رجوع</button>';
+  $('gNewRoom').onclick=()=>{ const code=NET.newRoom(); if(code) gStartRoom(code); };
+  $('gJoin').onclick=()=>{ const c=($('gCode').value||'').trim().toUpperCase(); if(c&&NET.join(c)) gStartRoom(c); };
+  $('gBack3').onclick=gHub;
+}
+function gStartRoom(code){
+  const box=$('gBox'), hub=$('gHub'); if(!box) return;
+  if(hub) hub.innerHTML='';
+  box.innerHTML='<div class="gend"><div class="gbig">كود الغرفة</div><div class="gscore2" style="letter-spacing:6px">'+code+'</div>'+
+    '<p class="small muted" style="margin-top:8px">ابعت الكود لأصحابك يدخلوا بيه.</p>'+
+    '<div id="gLobby" class="small" style="margin-top:10px"></div>'+
+    '<button class="btn gold block" id="gBegin" style="margin-top:12px">ابدأ</button></div>';
+  $('gBegin').onclick=()=>gStart('teams');
+}
 </script>
 </body>
 </html>
