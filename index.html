@@ -1527,7 +1527,8 @@ function backToChapter(b,c){
 
 /* ===== التسميع ===== */
 let S=null;
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let SR = null; /* يتبني وقت الضغط على المايك بس — مش عند فتح الصفحة */
+function srCtor(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
 let rec=null, recOn=false, heardWords=[], vj=0, corrTimer=null, typeCorrTimer=null, heardSeen=0, lastHeardAt=Date.now(), finDone={};
 
 function startSession(b,c,from,to,repeat){
@@ -1546,7 +1547,7 @@ function startSession(b,c,from,to,repeat){
   }
   if(!verses.length) return;
   const rep=repeat||st.repDefault||1;
-  S={b:b,c:c,from:from,to:to,verses:verses,flat:[],idx:0,mode:(SR?'voice':'tap'),
+  S={b:b,c:c,from:from,to:to,verses:verses,flat:[],idx:0,mode:(srCtor()?'voice':'tap'),
      correct:0,wrong:0,ended:false,repeat:rep,left:rep};
   verses.forEach((vs,vi)=>vs.words.forEach((w,wi)=>S.flat.push({vi:vi,wi:wi})));
   heardWords=[]; vj=0;
@@ -1782,7 +1783,7 @@ function micClose(){
 function startVoice(){
   const vsx=voiceStatus();
   if(!vsx.ok){ setNote(vsx.msg); return; }
-  if(!SR){ setNote('المتصفح ده مش بيدعم التسميع بالصوت. استخدم «الكلمة الجاية» أو «بالكتابة».'); return; }
+  if(!srCtor()){ setNote('المتصفح ده مش بيدعم التسميع بالصوت. استخدم «الكلمة الجاية» أو «بالكتابة».'); return; }
   if(recOn || !S) return;
   recOn=true;                       // نمنع البدء مرتين
   // الإذن/الستريم مرة واحدة بس — لو مفتوح خلاص مش بنطلبه تاني
@@ -1790,6 +1791,7 @@ function startVoice(){
 }
 function startRec(){
   try{
+    if(!SR) SR=srCtor();
     rec=new SR();
     rec.lang='ar-EG'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
     rec.onresult=e=>{
@@ -2851,11 +2853,11 @@ try{
   const warm=()=>{ if(document.readyState==='complete'){ setTimeout(()=>{ensureTaf().catch(()=>{});},1200); } else { window.addEventListener('load',()=>setTimeout(()=>{ensureTaf().catch(()=>{});},1200),{once:true}); } };
   if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else setTimeout(warm,2500);
 }catch(e){}
-</script>
-</body>
-</html>
 /* ===== فيديو البرنامج (أوفلاين) ===== */
 (function(){
   const b=$('btnVideo'); if(b) b.onclick=()=>{ go('video'); const v=$('vidBox'); if(v){ try{ v.play().catch(()=>{}); }catch(e){} } };
   const bk=$('btnVideoBack'); if(bk) bk.onclick=()=>{ const v=$('vidBox'); if(v) v.pause(); go('home'); };
 })();
+</script>
+</body>
+</html>
