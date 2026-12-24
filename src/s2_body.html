@@ -103,7 +103,11 @@
       <h2>الأخيرة</h2>
       <p class="small">آخر الآيات اللي فتحتها.</p>
       <ul class="list" id="lastList"></ul>
-      <p id="lastEmpty" class="muted small">لسه مفتحتش حاجة.</p>
+      <div id="lastEmpty" class="emptybox">
+        <div class="ebig">لسه مفتحتش آية</div>
+        <div class="esub">آخر الآيات اللي تفتحها بتتحفظ هنا عشان ترجع لها بسرعة.</div>
+        <button class="btn gold" id="lastGoPick">اختار مقطع</button>
+      </div>
     </div>
   </section>
 
@@ -177,6 +181,10 @@
       <input class="sinput" id="sQuery" type="search" inputmode="search" autocomplete="off"
              enterkeyhint="search" placeholder="اكتب كلمة أو جزء من الآية…" aria-label="بحث">
       <p class="small muted" id="sInfo" style="margin:6px 0 0">اكتب كلمتين على الأقل وابحث في المزامير والأربع أناجيل.</p>
+    </div>
+    <div id="sIdle" class="emptybox">
+      <div class="ebig">دوّر في الكتاب كله</div>
+      <div class="esub">اكتب كلمة أو جزء من آية فوق، والنتيجة بتظهر بالآية ومرجعها على طول.</div>
     </div>
     <div id="sResults"></div>
   </section>
@@ -364,7 +372,11 @@
       <p class="small">الآيات اللي غلطت فيها، وكل مرة بتعديها بتتحفظ في مكانها على الجهاز.</p>
       <p class="small muted" id="reviewCount"></p>
       <ul class="list" id="reviewList"></ul>
-      <p id="reviewEmpty" class="muted small hidden">مفيش آية محتاجة مراجعة لحد دلوقتي. سمّع الأول.</p>
+      <div id="reviewEmpty" class="emptybox hidden">
+        <div class="ebig">مفيش آية محتاجة مراجعة</div>
+        <div class="esub">الآيات اللي بتغلط فيها بتتحفظ هنا لوحدها، وكل مرة بتعديها بتتشال.</div>
+        <button class="btn gold" id="reviewGoPick">اختار مقطع وسمّع</button>
+      </div>
       <div class="row" style="margin-top:12px"><button class="btn ghost hidden" id="btnClearReview">مسح قايمة المراجعة</button></div>
     </div>
   </section>
@@ -374,7 +386,11 @@
     <div class="card">
       <h2>المفضلة</h2>
       <ul class="list" id="marksList"></ul>
-      <p id="marksEmpty" class="muted small">لسه مفيش حاجة في المفضلة. اضغط على أي آية واختار «إضافة إلى المفضلة» أو «إضافة ملاحظة».</p>
+      <div id="marksEmpty" class="emptybox">
+        <div class="ebig">المفضلة فاضية</div>
+        <div class="esub">اضغط على أي آية واختار «إضافة إلى المفضلة» أو «إضافة ملاحظة» وهتلاقيها هنا.</div>
+        <button class="btn gold" id="marksGoPick">اختار مقطع وابدأ</button>
+      </div>
     </div>
   </section>
 

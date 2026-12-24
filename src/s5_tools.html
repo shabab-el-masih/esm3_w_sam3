@@ -465,7 +465,7 @@ async function openTafsir(b,c,v){
     if(t.idx<t.secs.length-1) html+='<button class="btn" data-tafsec="'+(t.idx+1)+'">القسم الجاي ▶</button>';
   }
   html+='<button class="btn ghost" data-tafsec="-1">رجوع للقايمة</button></div>';
-  html+='<p class="tafsrc">التفسير: القمص تادرس يعقوب ملطي — من تفسير وتأملات الآباء الأولين<br>المصدر: موقع الأنبا تكلا هيمانوت (st-takla.org)</p>';
+  html+='<p class="tafsrc">التفسير: الموسوعة الكنسية لتفسير الكتاب المقدس — كنيسة مارمرقس بمصر الجديدة<br>المصدر: موقع الأنبا تكلا هيمانوت (st-takla.org)</p>';
   sheetShow(html, t.whole ? (ref(b,c)+' · تفسير') : (tafRangeLabel(b,c,t)+' · تفسير'));
   $('shBody').onclick=(e)=>{
     const vlink=e.target.closest('.taflink');
@@ -482,7 +482,7 @@ async function openTafsir(b,c,v){
     if(i>0) h2+='<button class="btn" data-tafsec="'+(i-1)+'">◀ القسم السابق</button>';
     if(i<t.secs.length-1) h2+='<button class="btn" data-tafsec="'+(i+1)+'">القسم الجاي ▶</button>';
     h2+='<button class="btn ghost" data-tafsec="-1">رجوع للقايمة</button></div>';
-    h2+='<p class="tafsrc">التفسير: القمص تادرس يعقوب ملطي — من تفسير وتأملات الآباء الأولين<br>المصدر: موقع الأنبا تكلا هيمانوت (st-takla.org)</p>';
+    h2+='<p class="tafsrc">التفسير: الموسوعة الكنسية لتفسير الكتاب المقدس — كنيسة مارمرقس بمصر الجديدة<br>المصدر: موقع الأنبا تكلا هيمانوت (st-takla.org)</p>';
     sheetShow(h2, ref(b,c,secFrom)+(secEnd>secFrom?'-'+secEnd:'')+' · تفسير');
   };
 }
@@ -500,6 +500,7 @@ function renderReview(){
   const cb=$('btnClearReview');
   if(cb) cb.classList.toggle('hidden', !all.length);
   $('reviewEmpty').classList.toggle('hidden', all.length>0);
+  const _rp=$('reviewGoPick'); if(_rp) _rp.onclick=()=>go('pick');
   items.forEach(it=>{
     const li=document.createElement('li');
     li.innerHTML='<span>'+ref(it.b,it.c,it.v)+'</span><span class="tag bad">'+(it.n===1?'مرة واحدة':it.n+' مرات')+'</span>';
@@ -519,6 +520,7 @@ function renderMarks(){
   const list=$('marksList'); list.innerHTML='';
   const keys=Object.keys(st.marks);
   $('marksEmpty').classList.toggle('hidden', keys.length>0);
+  const _mp=$('marksGoPick'); if(_mp) _mp.onclick=()=>go('pick');
   keys.forEach(k=>{
     const [b,c,v]=k.split('|').map(Number);
     const m=st.marks[k];
@@ -573,6 +575,7 @@ function renderLast(){
   const list=$('lastList'); list.innerHTML='';
   const items=(st.recent||[]).map(k=>k.split('|').map(Number));
   $('lastEmpty').classList.toggle('hidden', items.length>0);
+  const _lp=$('lastGoPick'); if(_lp) _lp.onclick=()=>go('pick');
   items.forEach(([b,c,v])=>{
     const li=document.createElement('li');
     li.innerHTML='<span>'+ref(b,c,v)+'</span><span class="tag">فتح</span>';
@@ -683,6 +686,7 @@ function runSearch(){
   if(!el||!box||!info) return;
   const q=(el.value||'').trim();
   box.innerHTML='';
+  const idle=$('sIdle'); if(idle) idle.classList.toggle('hidden', q.length>0);
   const words=norm(q).split(' ').filter(w=>w.length>1);
   if(q.length<2 || !words.length){ info.textContent='اكتب كلمتين على الأقل وابحث.'; return; }
   const idx=buildSearchIndex();
@@ -692,7 +696,10 @@ function runSearch(){
     for(let w=0; w<words.length; w++){ if(it.nw.indexOf(' '+words[w]+' ')<0){ ok=false; break; } }
     if(ok){ total++; if(hits.length<80) hits.push(it); }
   }
-  if(!total){ info.textContent='مفيش آية فيها «'+q+'». جرّب كلمة تانية.'; return; }
+  if(!total){ info.textContent='مفيش آية فيها «'+q+'». جرّب كلمة تانية.';
+    if(idle){ idle.classList.remove('hidden'); const e=idle.querySelector('.ebig'), s2=idle.querySelector('.esub');
+      if(e) e.textContent='مفيش نتيجة'; if(s2) s2.textContent='مفيش آية فيها «'+q+'». جرّب كلمة أقصر أو كلمة تانية.'; }
+    return; }
   info.textContent=(total===1?'نتيجة واحدة':total+' نتيجة')+(total>hits.length?' — بنعرض أول '+hits.length:'');
   const frag=document.createDocumentFragment();
   hits.forEach(it=>{
