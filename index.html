@@ -163,7 +163,7 @@ body.session #sc-tasmi .tools{position:fixed;left:0;right:0;bottom:58px;z-index:
   background:var(--page);border-top:1px solid rgba(201,166,72,.55);padding:6px 8px;
   display:grid;grid-template-columns:repeat(4,1fr);gap:6px;box-shadow:0 -4px 14px rgba(0,0,0,.10)}
 body.session #sc-tasmi .tools .btn{padding:9px 4px;font-size:12px}
-body.session #sc-tasmi{padding-bottom:112px}
+body.session #sc-tasmi{padding-bottom:176px}
 #mini{position:fixed;left:0;right:0;bottom:calc(var(--navh,64px) + 4px);z-index:45;
   background:#0b1f4d;border-top:2px solid #d4a017;box-shadow:0 -2px 8px rgba(0,0,0,.25);
   padding:6px 8px;display:flex;align-items:center;gap:5px;direction:rtl;
@@ -674,7 +674,7 @@ select.pill{appearance:none;text-align:center;min-width:74px}
     <div class="mtitle" id="miniTitle">—</div>
     <div class="mprog" id="miniProg"><div class="mtrack"><b id="miniFill"></b></div></div>
   </div>
-  <div class="mtimes"><span id="miniTime">0:00 / 0:00</span></div>
+  <div class="mtimes"><span id="miniTime">—:— / —:—</span></div>
   <button class="mbtn" id="miniClose" aria-label="قفل المشغّل">✕</button>
 </div>
 
@@ -1002,7 +1002,8 @@ function miniPaint(){
   const fill=$('miniFill');
   if(fill) fill.style.width=(d?Math.min(100,Math.max(0,c/d*100)):0)+'%';
   const tm=$('miniTime');
-  if(tm) tm.textContent=fmtTime(c)+' / '+(d?fmtTime(d):'0:00');
+  const dOk=(isFinite(d)&&d>0)?d:0;
+  if(tm) tm.textContent=fmtTime(c)+' / '+(dOk?fmtTime(dOk):'—:—');
   const pb=$('miniPlay');
   if(pb) pb.textContent = el.paused ? '▶' : '⏸';
 }
@@ -1023,6 +1024,8 @@ function miniBind(el,label,ctx){
     el.addEventListener('pause',()=>{ if(MINI.el===el) miniPaint(); });
     el.addEventListener('ended',()=>{ if(MINI.el===el) onTrackEnd(el); });
     el.addEventListener('loadedmetadata',()=>{ if(MINI.el===el) miniPaint(); });
+    el.addEventListener('durationchange',()=>{ if(MINI.el===el) miniPaint(); });
+    el.addEventListener('canplay',()=>{ if(MINI.el===el) miniPaint(); });
   }
   miniPaint();
   miniPad();
@@ -1068,7 +1071,7 @@ function miniReset(){
   MINI.el=null;
   b.classList.add('hidden');
   const t=$('miniTitle'); if(t) t.textContent='—';
-  const tm=$('miniTime'); if(tm) tm.textContent='0:00 / 0:00';
+  const tm=$('miniTime'); if(tm) tm.textContent='—:— / —:—';
   const f=$('miniFill'); if(f) f.style.width='0%';
   const pb=$('miniPlay'); if(pb) pb.textContent='▶';
   miniPad();
