@@ -281,6 +281,36 @@ select.pill{appearance:none;text-align:center;min-width:74px}
 .fbtn{flex:1 1 44%;min-width:0;padding:10px 4px;border-radius:10px;border:2px solid var(--border);
   background:var(--card);color:var(--ink2);font-size:15px;font-weight:700;cursor:pointer}
 .fbtn.on{background:var(--header);color:#fff;border-color:var(--goldD)}
+
+/* ===== الألعاب ===== */
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gcard{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);
+  border:2px solid var(--border);border-radius:14px;padding:12px 8px;font-family:inherit;cursor:pointer;color:var(--ink2)}
+.gcard .gi{font-size:22px}
+.gcard b{font-size:13.5px;font-weight:800}
+.gcard .gd{font-size:11px;color:var(--muted);text-align:center;line-height:1.5}
+.ghead{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:10px}
+.gtag{font-size:11.5px;font-weight:800;color:var(--goldD)}
+.gscore{font-size:12px;font-weight:800;color:var(--green)}
+.gturn{font-size:12px;font-weight:800;color:var(--ink2)}
+.gtimer{font-size:12px;font-weight:800;color:var(--red)}
+.gx{width:34px;height:34px;padding:0;font-size:15px}
+.gq{font-size:calc(19px * var(--vs));line-height:1.9;font-weight:800;text-align:center;color:var(--ink2);margin:6px 0 4px}
+.gsub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px}
+.gopts{display:grid;grid-template-columns:1fr;gap:8px}
+.gopt{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:11px 10px;
+  font-family:inherit;font-size:14px;font-weight:700;color:var(--ink2);cursor:pointer;text-align:center;line-height:1.6}
+.gopt.right{background:rgba(46,125,50,.18);border-color:var(--green)}
+.gopt.wrong{background:rgba(179,38,30,.14);border-color:var(--red)}
+.gorder,.gbuilt{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.gword{background:var(--card);border:2px solid var(--border);border-radius:10px;padding:7px 10px;
+  font-family:inherit;font-size:14px;font-weight:700;color:var(--ink2);cursor:pointer}
+.gword.built{background:rgba(46,125,50,.14);border-color:var(--green);cursor:default}
+.gflash{min-height:22px;text-align:center;font-size:13.5px;font-weight:800;margin-top:10px}
+.gflash.ok{color:var(--green)} .gflash.bad{color:var(--red)}
+.gend{text-align:center;padding:10px 0}
+.gbig{font-size:22px;font-weight:900;color:var(--goldD)}
+.gscore2{font-size:32px;font-weight:900;color:var(--ink2);margin-top:6px}
 </style>
 </head>
 <body>
@@ -362,6 +392,12 @@ select.pill{appearance:none;text-align:center;min-width:74px}
         </div>
       </div>
       <a class="btn block" id="btnShabab" href="https://shabab-el-masih.github.io/" target="_blank" rel="noopener noreferrer" style="margin-top:10px;text-align:center;text-decoration:none">افتح برنامج شباب المسيح</a>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>الألعاب</h2>
+      <p>١٠ ألعاب من المزامير والأناجيل الأربعة — فردية وجماعية، بنغمات تشجيع.</p>
+      <button class="btn block gold" data-open-games style="margin-top:10px">افتح الألعاب</button>
     </div>
 
     <div class="card" style="margin-top:12px">
@@ -2863,6 +2899,286 @@ try{
 (function(){
   const b=$('btnVideo'); if(b) b.onclick=()=>{ go('video'); const v=$('vidBox'); if(v){ try{ v.play().catch(()=>{}); }catch(e){} } };
   const bk=$('btnVideoBack'); if(bk) bk.onclick=()=>{ const v=$('vidBox'); if(v) v.pause(); go('home'); };
+})();
+
+/* ===== الألعاب ===== */
+const GM={idx:[],ready:false};
+function gPool(){
+  if(GM.ready) return GM.idx;
+  for(let b=0;b<BOOKS.length;b++){
+    const chs=BOOKS[b].chapters;
+    for(let c=0;c<chs.length;c++){
+      const vs=chs[c];
+      for(let v=0;v<vs.length;v++){
+        const t=String(vs[v]||'').replace(/[\u064B-\u0652]/g,'');
+        if(t.split(/\s+/).length>=5) GM.idx.push({b:b,c:c+1,v:v+1,t:t});
+      }
+    }
+  }
+  GM.ready=true;
+  return GM.idx;
+}
+function gShuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function gPick(){ const p=gPool(); return p[Math.floor(Math.random()*p.length)]; }
+function gWords(x){ return x.t.split(/\s+/); }
+function gDistract(field,n,exclude){
+  const p=gPool(), out=[];
+  let guard=0;
+  while(out.length<n && guard++<400){
+    const x=p[Math.floor(Math.random()*p.length)];
+    const val=field(x);
+    if(!val || val===exclude || out.includes(val)) continue;
+    out.push(val);
+  }
+  return out;
+}
+/* نغمات تشجيع قصيرة — مفيش تسجيل صوتي جديد */
+let GAC=null;
+function gTone(kind){
+  try{
+    if(!GAC) GAC=new (window.AudioContext||window.webkitAudioContext)();
+    const ac=GAC, t0=ac.currentTime;
+    const seq = kind==='ok' ? [660,880] : (kind==='win' ? [660,880,1100] : [300,200]);
+    seq.forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0+i*0.11);
+      g.gain.exponentialRampToValueAtTime(0.18,t0+i*0.11+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.11+0.16);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0+i*0.11); o.stop(t0+i*0.11+0.18);
+    });
+  }catch(e){}
+}
+const G_WORDS={ok:['برافو!','صح عليك','أحسنت','كده بالظبط','ماشي صح'],bad:['مش دي','حاول تاني','قريب… بص تاني']};
+function gFlash(kind,txt){
+  const el=$('gFlash'); if(!el) return;
+  el.textContent=txt;
+  el.className='gflash '+(kind==='ok'?'ok':'bad');
+  clearTimeout(el.__t); el.__t=setTimeout(()=>{ el.className='gflash'; },1200);
+}
+function gEncourage(kind){
+  const arr=kind==='ok'?G_WORDS.ok:G_WORDS.bad;
+  gFlash(kind, arr[Math.floor(Math.random()*arr.length)]);
+  gTone(kind);
+}
+/* ===== مولّدات الأسئلة ===== */
+function qComplete(){
+  const x=gPick(), w=gWords(x);
+  const n=Math.max(2,Math.min(3,w.length-1));
+  const head=w.slice(0,w.length-n).join(' ');
+  const tail=w.slice(w.length-n).join(' ');
+  const opts=gShuffle([tail,...gDistract(z=>{const q=gWords(z);return q.slice(Math.max(0,q.length-n)).join(' ');},3,tail)]);
+  return {q:'كمّل الآية: '+head+' …', sub:ref(x.b,x.c)+':'+x.v, options:opts, correct:opts.indexOf(tail), kind:'complete'};
+}
+function qMissing(){
+  const x=gPick(), w=gWords(x);
+  if(w.length<6) return qComplete();
+  const i=1+Math.floor(Math.random()*(w.length-2));
+  const word=w[i];
+  const shown=w.map((z,k)=>k===i?'⬜':z).join(' ');
+  const opts=gShuffle([word,...gDistract(z=>{const q=gWords(z);return q[Math.min(i,q.length-1)];},3,word)]);
+  return {q:shown, sub:ref(x.b,x.c)+':'+x.v, options:opts, correct:opts.indexOf(word), kind:'missing'};
+}
+function qTrueFalse(){
+  const x=gPick(), w=gWords(x);
+  const isTrue=Math.random()<0.5;
+  let shown=w.slice();
+  let sub=ref(x.b,x.c)+':'+x.v;
+  if(!isTrue){
+    const i=Math.floor(Math.random()*w.length);
+    const other=gDistract(z=>{const q=gWords(z);return q[Math.floor(Math.random()*q.length)];},1,w[i])[0]||'كلمة';
+    shown[i]=other;
+  }
+  const opts=['صح','غلط'];
+  return {q:shown.join(' '), sub:sub, options:opts, correct:isTrue?0:1, kind:'tf'};
+}
+function qOrder(){
+  const x=gPick(), w=gWords(x);
+  if(w.length<4||w.length>9) return qComplete();
+  const sh=gShuffle(w);
+  return {q:'رتّب كلمات الآية', sub:ref(x.b,x.c)+':'+x.v, words:w, shown:sh, kind:'order'};
+}
+function qBook(){
+  const x=gPick();
+  const names=BOOKS.map(b=>b.name);
+  const right=BOOKS[x.b].name;
+  const opts=gShuffle([right,...gShuffle(names.filter(n=>n!==right)).slice(0,3)]);
+  return {q:x.t, sub:'الآية دي من أنهي سفر؟', options:opts, correct:opts.indexOf(right), kind:'book'};
+}
+function qChapter(){
+  const x=gPick();
+  const right='إصحاح '+x.c;
+  const others=[]; let guard=0;
+  while(others.length<3 && guard++<80){
+    const d=Math.max(1,x.c+Math.floor(Math.random()*11)-5);
+    if(d!==x.c && !others.includes('إصحاح '+d)) others.push('إصحاح '+d);
+  }
+  const opts=gShuffle([right,...others]);
+  return {q:x.t, sub:BOOKS[x.b].name+' — أنهي إصحاح؟', options:opts, correct:opts.indexOf(right), kind:'chapter'};
+}
+function qKind(){
+  const x=gPick();
+  const right=x.b===0?'مزمور':'إنجيل';
+  const opts=['مزمور','إنجيل'];
+  return {q:x.t, sub:'مزمور ولا إنجيل؟', options:opts, correct:opts.indexOf(right), kind:'kind'};
+}
+function qWho(){
+  const x=gPick();
+  if(x.b===0) return qChapter();
+  const right=BOOKS[x.b].name;
+  const opts=gShuffle([right,...gShuffle(['متى','مرقس','لوقا','يوحنا'].filter(n=>n!==right)).slice(0,3)]);
+  return {q:x.t, sub:'الآية دي مكتوبة في أنهي إنجيل؟', options:opts, correct:opts.indexOf(right), kind:'gospel'};
+}
+const GAMES=[
+  {id:'complete',name:'كمّل الآية',icon:'✳️',desc:'أول كلمات و٤ اختيارات للتكملة',build:qComplete},
+  {id:'missing',name:'الكلمة الناقصة',icon:'⬜',desc:'كلمة مطموسة واختار الصح',build:qMissing},
+  {id:'tf',name:'صح ولا غلط',icon:'⚖️',desc:'آية متبدّل فيها كلمة',build:qTrueFalse},
+  {id:'order',name:'رتّب الآية',icon:'🔢',desc:'دوس على الكلمات بالترتيب',build:qOrder},
+  {id:'book',name:'أنهي سفر؟',icon:'📚',desc:'من الآية تعرف السفر',build:qBook},
+  {id:'chapter',name:'أنهي إصحاح؟',icon:'#️⃣',desc:'٤ اختيارات من نفس السفر',build:qChapter},
+  {id:'kind',name:'مزمور ولا إنجيل؟',icon:'🎵',desc:'تصنيف سريع',build:qKind},
+  {id:'speed',name:'تحدي السرعة',icon:'⏱️',desc:'٦٠ ثانية وأقصى عدد صح',build:null},
+  {id:'teams',name:'مسابقة الفرق',icon:'👥',desc:'٢–٤ فرق على نفس الموبايل',build:null,group:true},
+  {id:'memory',name:'تحدي الحفظ الجماعي',icon:'🧠',desc:'٢٠ ثانية حفظ وبعدها فراغات',build:null,group:true}
+];
+let GT=null; /* حالة اللعبة الحالية */
+function gStart(id,teams){
+  const g=GAMES.find(x=>x.id===id); if(!g) return;
+  GT={id:id,name:g.name,score:0,streak:0,qn:0,rounds:(id==='speed'?999:(id==='teams'?12:(id==='memory'?6:10))),
+      teams:teams||null, turn:0, tScore:null, t0:Date.now(), limit:(id==='speed'?60000:0)};
+  if(GT.teams){ GT.tScore=GT.teams.map(()=>0); }
+  go('games'); gNext();
+}
+function gNext(){
+  if(!GT) return;
+  if(GT.id==='speed' && Date.now()-GT.t0>GT.limit){ return gEnd(); }
+  if(GT.qn>=GT.rounds && GT.id!=='speed') return gEnd();
+  const g=GAMES.find(x=>x.id===GT.id);
+  GT.cur=(g&&g.build)?g.build():qMissing();
+  GT.qn++;
+  gRender();
+}
+function gRender(){
+  const box=$('gBox'); if(!box||!GT) return;
+  const q=GT.cur;
+  const head='<div class="ghead"><span class="gtag">'+GT.name+'</span>'+
+    (GT.teams?('<span class="gturn">دور: '+GT.teams[GT.turn]+'</span>'):'')+
+    '<span class="gscore">'+GT.score+' نقطة</span>'+
+    (GT.id==='speed'?('<span class="gtimer" id="gTimer">'+Math.max(0,Math.ceil((GT.limit-(Date.now()-GT.t0))/1000))+'ث</span>'):'')+
+    '<button class="btn ghost gx" id="gQuit">✕</button></div>';
+  let body='';
+  if(q.kind==='order'){
+    body='<div class="gq">'+q.q+'</div><div class="gsub">'+q.sub+'</div>'+
+      '<div class="gorder" id="gOrder"></div><div class="gbuilt" id="gBuilt"></div>'+
+      '<button class="btn ghost" id="gReset" style="margin-top:10px">مسح</button>';
+  }else{
+    body='<div class="gq">'+q.q+'</div><div class="gsub">'+q.sub+'</div><div class="gopts" id="gOpts">'+
+      q.options.map((o,i)=>'<button class="gopt" data-i="'+i+'">'+o+'</button>').join('')+'</div>';
+  }
+  box.innerHTML=head+body+'<div class="gflash" id="gFlash"></div>';
+  const qu=$('gQuit'); if(qu) qu.onclick=()=>{ GT=null; go('home'); };
+  if(q.kind==='order') gOrderPaint();
+  else box.querySelectorAll('.gopt').forEach(b=>b.onclick=()=>gAnswer(+b.dataset.i,b));
+  if(GT.id==='speed'){
+    clearInterval(GT.tick);
+    GT.tick=setInterval(()=>{ const el=$('gTimer'); if(!el||!GT){ clearInterval(GT.tick); return; }
+      const left=Math.max(0,Math.ceil((GT.limit-(Date.now()-GT.t0))/1000));
+      el.textContent=left+'ث';
+      if(left<=0){ clearInterval(GT.tick); gEnd(); }
+    },500);
+  }
+}
+let GORD=[], GBUILT=[];
+function gOrderPaint(){
+  const q=GT.cur;
+  GORD=q.shown.slice(); GBUILT=[];
+  const o=$('gOrder'), b=$('gBuilt'); if(!o||!b) return;
+  const paint=()=>{
+    o.innerHTML=GORD.map((w,i)=>'<button class="gword" data-i="'+i+'">'+w+'</button>').join('');
+    b.innerHTML=GBUILT.map((w,i)=>'<span class="gword built">'+w+'</span>').join('')||'<span class="gsub">دوس على الكلمات بالترتيب</span>';
+    o.querySelectorAll('.gword').forEach(el=>el.onclick=()=>{
+      const i=+el.dataset.i; GBUILT.push(GORD[i]); GORD.splice(i,1); paint();
+      if(GBUILT.length===q.words.length) gOrderCheck();
+    });
+  };
+  paint();
+  const rs=$('gReset'); if(rs) rs.onclick=()=>gOrderPaint();
+}
+function gOrderCheck(){
+  const q=GT.cur, ok=GBUILT.join(' ')===q.words.join(' ');
+  if(ok){ GT.score+=2; GT.streak++; gEncourage('ok'); setTimeout(gNext,650); }
+  else { GT.streak=0; gEncourage('bad'); setTimeout(gOrderPaint,650); }
+}
+function gAnswer(i,btn){
+  const q=GT.cur;
+  if(i===q.correct){
+    GT.score += (GT.id==='speed'?1:2); GT.streak++;
+    btn.classList.add('right');
+    gEncourage('ok');
+    setTimeout(gNext,560);
+  }else{
+    GT.streak=0;
+    btn.classList.add('wrong');
+    document.querySelectorAll('#gOpts .gopt').forEach(b=>{ if(+b.dataset.i===q.correct) b.classList.add('right'); });
+    gEncourage('bad');
+    setTimeout(gNext,1100);
+  }
+}
+function gEnd(){
+  clearInterval(GT&&GT.tick);
+  const box=$('gBox'); if(!box||!GT) return;
+  gTone('win');
+  box.innerHTML='<div class="gend"><div class="gbig">خلصت!</div>'+
+    '<div class="gscore2">'+GT.score+' نقطة</div>'+
+    '<button class="btn gold block" id="gAgain" style="margin-top:14px">العب تاني</button>'+
+    '<button class="btn ghost block" id="gHome" style="margin-top:8px">رجوع للرئيسية</button></div>';
+  $('gAgain').onclick=()=>gStart(GT.id,GT.teams);
+  $('gHome').onclick=()=>{ GT=null; go('home'); };
+}
+function gHub(){
+  const box=$('gHub'); if(!box) return;
+  const solo=GAMES.filter(g=>!g.group), team=GAMES.filter(g=>g.group);
+  const card=g=>'<button class="gcard" data-g="'+g.id+'"><span class="gi">'+g.icon+'</span>'+
+    '<b>'+g.name+'</b><span class="gd">'+g.desc+'</span></button>';
+  box.innerHTML='<h2 style="margin:0 0 8px">ألعاب فردية</h2><div class="ggrid">'+solo.map(card).join('')+'</div>'+
+    '<h2 style="margin:16px 0 8px">ألعاب جماعية</h2><div class="ggrid">'+team.map(card).join('')+'</div>';
+  box.querySelectorAll('.gcard').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.g;
+    if(id==='teams'||id==='memory'){ gTeamSetup(id); }
+    else { gStart(id); }
+  });
+}
+function gTeamSetup(id){
+  const box=$('gHub'); if(!box) return;
+  box.innerHTML='<h2 style="margin:0 0 8px">مسابقة الفرق</h2>'+
+    '<p class="small muted">اختار عدد الفرق، والموبايل بيلف بينهم.</p>'+
+    '<div class="row eq" style="margin-top:12px"><button class="btn" data-n="2">فريقين</button><button class="btn" data-n="3">٣ فرق</button><button class="btn" data-n="4">٤ فرق</button></div>'+
+    '<button class="btn ghost block" id="gBack" style="margin-top:10px">رجوع</button>';
+  box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.n, names=[];
+    for(let i=1;i<=n;i++) names.push('فريق '+i);
+    gStart(id,names);
+  });
+  $('gBack').onclick=gHub;
+}
+/* شاشة الألعاب */
+(function(){
+  const host=document.querySelector('main')||document.body;
+  const sec=document.createElement('section');
+  sec.id='sc-games'; sec.className='hidden';
+  sec.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">'+
+    '<button class="btn ghost" id="gBackHome" style="font-size:12px;padding:7px 10px">رجوع</button>'+
+    '<div class="ref">الألعاب</div><span class="tag">من المزامير والأناجيل</span></div>'+
+    '<div class="card" id="gCard"><div id="gHub"></div><div id="gBox"></div></div>';
+  host.appendChild(sec);
+  if(typeof SCREENS!=='undefined' && !SCREENS.includes('games')) SCREENS.push('games');
+  const back=$('gBackHome'); if(back) back.onclick=()=>{ GT=null; go('home'); };
+  document.addEventListener('click',e=>{
+    const t=e.target.closest&&e.target.closest('[data-open-games]');
+    if(t){ go('games'); gHub(); }
+  });
+  window.__gOpen=()=>{ go('games'); gHub(); };
 })();
 </script>
 </body>
