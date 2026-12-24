@@ -3581,12 +3581,16 @@ function netStop(){ clearInterval(NET.timer); NET.timer=null; }
 async function netPoll(){
   if(!NET.code||!NET.token) return;
   try{
-    const r=await fetch(NET.api+'/api/room/state?code='+encodeURIComponent(NET.code)+'&token='+encodeURIComponent(NET.token)+'&since='+NET.ver);
+    /* أول مرة لازم since=0 — لو بعتنا رقم النسخة الحالية السيرفر بيرجّع رد مختصر
+       من غير players/question/phase فالشاشة تطلع فاضية */
+    const since = NET.state ? NET.ver : 0;
+    const r=await fetch(NET.api+'/api/room/state?code='+encodeURIComponent(NET.code)+'&token='+encodeURIComponent(NET.token)+'&since='+since);
     const j=await r.json();
     if(!j||j.ok===false){ netStop(); gRoomErr('الغرفة قفلت أو السيرفر رجّع خطأ.'); return; }
     NET.lastErr='';
     const first=!NET.state;
-    if(first || j.version!==NET.ver || j.changed){ NET.ver=j.version; NET.state=j; netRender(j); }
+    const full = (j.players!==undefined || j.phase!==undefined);
+    if(full && (first || j.version!==NET.ver || j.changed)){ NET.ver=j.version; NET.state=j; netRender(j); }
   }catch(e){
     NET.lastErr='connect';
     const el=$('gNetNote'); if(el){ el.textContent='الاتصال اتقطع — بحاول أرجع…'; el.style.display='block'; }
