@@ -61,12 +61,27 @@ function loadState(){
   }
   return withDefaults({});
 }
+function sanitize(s){
+  if(!s||typeof s!=='object') return {};
+  if(!Array.isArray(s.books)||!s.books.length) s.books=[0];
+  s.books=s.books.filter(b=>typeof b==='number'&&isFinite(b)&&b>=0&&b<BOOKS.length);
+  if(!s.books.length) s.books=[0];
+  ['review','marks','colors','mastered'].forEach(k=>{ if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k])) s[k]={}; });
+  if(!Array.isArray(s.recent)) s.recent=[];
+  s.recent=s.recent.filter(x=>typeof x==='string');
+  ['pts','streak','sessions','daily','font','vs','repDefault','corrDelay'].forEach(k=>{
+    if(typeof s[k]!=='number'||!isFinite(s[k])) s[k]=(k==='vs'||k==='font'||k==='daily'||k==='repDefault'||k==='corrDelay')?1:0;
+  });
+  if(!s.plan||typeof s.plan!=='object'||typeof s.plan.b!=='number') s.plan={b:0,c:1,v:1};
+  if(!s.today||typeof s.today!=='object') s.today={day:null,done:0};
+  return s;
+}
 function withDefaults(s){
-  return Object.assign({v:4, pts:0, streak:0, lastDay:null, sessions:0, lastScore:null,
+  return sanitize(Object.assign({v:4, pts:0, streak:0, lastDay:null, sessions:0, lastScore:null,
     onboarded:false, books:[0], daily:3, font:0, vs:1, recent:[], repDefault:1,
     plan:{b:0,c:1,v:1}, today:{day:null,done:0},
     review:{}, mastered:{}, marks:{}, colors:{}, corr:true, corrDelay:2, music:false, silentHint:true,
-    theme:(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day'}, s);
+    theme:(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day'}, s));
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
 function todayDone(){
@@ -210,9 +225,23 @@ function clampEnd(el, end){
   const d=(el && isFinite(el.duration) && el.duration>0)?el.duration:0;
   return (d && end>d-0.15) ? Math.max(0.5,d-0.15) : end;
 }
+/* الصوت من النت: لو مفيش نت ومفيش نسخة محلية، نقولها صريحة بدل دوسة ساكتة */
+function audioNeedsNet(b,c){
+  try{
+    if(navigator.onLine!==false) return false;
+    if(typeof ofHas==='function'){ return true; }
+  }catch(e){}
+  return false;
+}
+function netAudioNote(b,c){
+  const t=$('miniTitle');
+  if(t) t.textContent='الصوت محتاج نت — أو نزّل الإصحاح من الإعدادات';
+  try{ if(typeof miniPad==='function') miniPad(); }catch(e){}
+}
 function playRange(b,c,start,dur,label,ctx){
   const el=getAudio(b,c);
   const cc=ctx||{type:'verse',b:b,c:c,v:1};
+  const _needNet=audioNeedsNet(b,c);
   /* جلسة مستمرة: مفيش قطع عند آخر الآية، والموضع بيمشي مع الآية اللي بعدها
      (إلا لو المستخدم طالب تكرار نفس الآية، أو ده صوت تصحيح/تذكير) */
   if(cc.cont && !cc.noRepeat && playMode()!=='one'){
@@ -220,11 +249,13 @@ function playRange(b,c,start,dur,label,ctx){
     seekReady(el, start, ()=>{ el.play().catch(()=>{}); });
     miniBind(el, label||ref(b,c), cc);
     contWatch(el, cc);
+    if(_needNet) netAudioNote(b,c);
     return;
   }
   AU.stopAt=clampEnd(el,start+dur);
   seekReady(el, start, ()=>{ el.play().catch(()=>{}); });
   miniBind(el, label||ref(b,c), cc);
+  if(_needNet) netAudioNote(b,c);
 }
 /* متابعة الجلسة: كل ما الصوت يعدّي لآية جديدة، عنوان الشريط والموضع يتحدّثوا.
    بنسمع على timeupdate (مش rAF) عشان مايستهلكش بطارية وهو واقف */

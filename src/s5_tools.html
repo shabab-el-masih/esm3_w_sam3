@@ -591,13 +591,18 @@ function renderSet(){
   $('corrLabel').textContent='التصحيح بالصوت بعد الغلط ('+dl+' ثانية)';
   $('btnCorr').textContent=st.corr?'شغّال':'مقفول';
   $('btnCorr').classList.toggle('on', st.corr);
-  const dr=$('corrDelayRow'); dr.innerHTML='';
-  [2,3,5,7,10].forEach(n=>{
-    const b=document.createElement('button');
-    b.className='pill'+(dl===n?' on':''); b.textContent=n+' ث';
-    b.onclick=()=>{ st.corrDelay=n; save(); renderSet(); };
-    dr.appendChild(b);
-  });
+  const dr=$('corrDelayRow');
+  if(dr.dataset.built!=='1'){
+    dr.innerHTML='';
+    [2,3,5,7,10].forEach(n=>{
+      const b=document.createElement('button');
+      b.className='pill'; b.dataset.n=n; b.textContent=n+' ث';
+      b.onclick=()=>{ st.corrDelay=n; save(); renderSet(); };
+      dr.appendChild(b);
+    });
+    dr.dataset.built='1';
+  }
+  [...dr.children].forEach(b=>b.classList.toggle('on', +b.dataset.n===dl));
   dr.style.display = st.corr?'flex':'none';
   $('corrHint').style.display = st.corr?'block':'none';
   $('btnMusic').textContent=st.music?'شغّال':'مقفول';
@@ -650,7 +655,9 @@ function renderTune(){
 
 /* ===== البحث ===== */
 let SIDX=null;
-function buildSearchIndex(){
+let _SIDX=null;
+function buildSearchIndex(){ if(!_SIDX) _SIDX=buildSearchIndexRaw(); return _SIDX; }
+function buildSearchIndexRaw(){
   if(SIDX) return SIDX;
   const a=[];
   BOOKS.forEach((bk,bi)=>{ bk.chapters.forEach((ch,ci)=>{ ch.forEach((tx,vi)=>{
