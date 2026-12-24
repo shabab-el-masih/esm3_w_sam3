@@ -1,0 +1,997 @@
+/* ===== تشخيص الصوت ===== */
+function inAppBrowser(){
+  const ua=navigator.userAgent||'';
+  let proto=''; try{ proto=location.protocol||''; }catch(e){}
+  if(proto==='content:'||proto==='file:' && /Android/.test(ua) && !/Chrome\/[0-9.]+ Mobile/.test(ua)) return true;
+  return /\bwv\b|FBAN|FBAV|Instagram|Telegram|Line\/|Snapchat|MicroMessenger|; wv\)/i.test(ua);
+}
+function voiceStatus(){
+  const SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!window.isSecureContext) return {ok:false, code:'insecure', msg:'التسميع بالصوت محتاج البرنامج يتفتح من لينك https أو من جوه نسخة الأندرويد (APK). من ملف محلي أو http المتصفح بيمنع المايك.'};
+  if(inAppBrowser()) return {ok:false, code:'webview', msg:'انت فاتح البرنامج من جوه تطبيق تاني (تليجرام/فيسبوك/انستجرام)، والتطبيقات دي مش بتسمح بالتعرّف على الصوت. افتح نفس الملف في كروم.'};
+  if(!SRx) return {ok:false, code:'nosr', msg:'المتصفح اللي انت فاتح بيه البرنامج مش بيدعم التسميع بالصوت. افتح البرنامج في كروم — أو استخدم «الكلمة الجاية» و«بالكتابة».'};
+  return {ok:true, code:'ok', msg:''};
+}
+
+/* ===== ورقة الآية ===== */
+const IC={
+ mark:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.6-.8z"/></svg>',
+ note:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/></svg>',
+ color:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>',
+ play:'<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>',
+ head:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v5H5a1 1 0 0 1-1-1z"/><path d="M20 14h-3v5h2a1 1 0 0 0 1-1z"/></svg>',
+ rep:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11l-3-3"/><path d="M20 15H9l3 3"/></svg>',
+ taf:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5C6 4.3 9 4 12 5.2 15 4 18 4.3 20 5.5v13c-2-1.2-5-1.5-8-.3-3-1.2-6-.9-8 .3z"/><path d="M12 5.2v13"/></svg>',
+ sim:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h9"/><path d="M4 16h13"/><path d="M17 8l3 0"/><path d="M8 12h12"/></svg>',
+ share:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 6h16v13H4z"/><path d="M7 6V3h10v3"/><path d="M8 11h8M8 15h5"/></svg>',
+ audio:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12v-1a8 8 0 0 1 16 0v1"/><circle cx="12" cy="13" r="2.2"/><path d="M12 20h6"/></svg>',
+ poster:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>'
+};
+let SH={b:0,c:1,v:1};
+function sheetShow(html, refText){
+  $('shRef').textContent = refText;
+  $('shBody').innerHTML = html;
+  const w=$('sheetWrap');
+  w.classList.remove('hidden');
+  requestAnimationFrame(()=>w.classList.add('on'));
+}
+function sheetHide(){
+  const w=$('sheetWrap');
+  w.classList.remove('on');
+  setTimeout(()=>{ if(!w.classList.contains('on')) w.classList.add('hidden'); },170);
+  stopRepeat();
+}
+$('shClose').onclick=sheetHide;
+$('sheetBack').onclick=sheetHide;
+
+function pushRecent(b,c,v){
+  try{
+    const k=keyOf(b,c,v);
+    st.recent=(st.recent||[]).filter(x=>x!==k);
+    st.recent.unshift(k);
+    if(st.recent.length>24) st.recent=st.recent.slice(0,24);
+    save();
+  }catch(e){}
+}
+function openSheet(b,c,v){
+  SH={b:b,c:c,v:v};
+  pushRecent(b,c,v);
+  const k=keyOf(b,c,v);
+  const marked=!!st.marks[k];
+  const col=st.colors[k]||0;
+  let html='';
+  html+='<button class="shitem" data-act="mark">'+IC.mark+'<span class="lbl">'+(marked?'إزالة من المفضلة':'إضافة إلى المفضلة')+'</span></button>';
+  html+='<button class="shitem" data-act="note">'+IC.note+'<span class="lbl">إضافة ملاحظة'+(st.marks[k]&&st.marks[k].note?'<span class="sub2">'+esc(st.marks[k].note.slice(0,60))+'</span>':'')+'</span></button>';
+  html+='<div class="swrow">'+
+    ['1','2','3','4'].map(n=>'<button class="sw'+(col===+n?' on':'')+'" data-col="'+n+'" style="background:var(--c'+n+')" aria-label="لون '+n+'"></button>').join('')+
+    '<button class="swclear" data-act="uncolor">مسح اللون</button></div>';
+  html+='<button class="shitem" data-act="from">'+IC.play+'<span class="lbl">الاستماع من هذه الآية</span></button>';
+  html+='<button class="shitem" data-act="one">'+IC.head+'<span class="lbl">الاستماع إلى الآية</span></button>';
+  html+='<button class="shitem" data-act="rep">'+IC.rep+'<span class="lbl">تكرار مجموعة آيات</span></button>';
+  if(typeof tafHas!=='function' || tafHas(b,c)) html+='<button class="shitem" data-act="taf">'+IC.taf+'<span class="lbl">تفسير</span></button>';
+  html+='<button class="shitem" data-act="sim">'+IC.sim+'<span class="lbl">آيات ليها نفس المعنى</span></button>';
+  html+='<button class="shitem" data-act="shtext">'+IC.share+'<span class="lbl">مشاركة نص الآية</span></button>';
+  html+='<button class="shitem" data-act="shimg">'+IC.poster+'<span class="lbl">مشاركة صورة الآية</span></button>';
+  sheetShow(html, ref(b,c,v));
+  $('shBody').onclick = onSheetClick;
+}
+function onSheetClick(e){
+  const sw=e.target.closest('[data-col]');
+  if(sw){ setColor(SH.b,SH.c,SH.v,+sw.dataset.col); openSheet(SH.b,SH.c,SH.v); return; }
+  const btn=e.target.closest('[data-act]');
+  if(!btn) return;
+  const act=btn.dataset.act, b=SH.b, c=SH.c, v=SH.v, k=keyOf(b,c,v);
+  if(act==='mark'){
+    if(st.marks[k]){ const note=(st.marks[k].note||''); if(note) st.marks[k]={note:note,ts:Date.now()}; else delete st.marks[k]; }
+    else st.marks[k]={ts:Date.now(),note:''};
+    save(); refreshMarkBtns(); openSheet(b,c,v);
+  } else if(act==='note'){
+    const cur=(st.marks[k]&&st.marks[k].note)||'';
+    const t=prompt('ملاحظتك على '+ref(b,c,v), cur);
+    if(t!==null){ st.marks[k]=st.marks[k]||{ts:Date.now()}; st.marks[k].note=t.trim(); if(!st.marks[k].note && !st.marks[k].ts) delete st.marks[k]; save(); openSheet(b,c,v); }
+  } else if(act==='uncolor'){
+    delete st.colors[k]; save(); repaintColors(); openSheet(b,c,v);
+  } else if(act==='from'){
+    sheetHide(); openListen(b,c,v);
+  } else if(act==='one'){
+    const t=verseTime(b,c,v);
+    if(!t){ sheetHide(); openListen(b,c,v); return; }
+    playRange(b,c,t[0],Math.max(0.8,t[1]-t[0]), ref(b,c,v), {type:'verse',b:b,c:c,v:v});
+    $('shBody').insertAdjacentHTML('afterbegin','<p class="small muted center" style="margin:4px 0">بسمعك الآية '+v+' بصوت د. عادل نصحي… (محتاج نت)</p>');
+  } else if(act==='rep'){
+    openRepeat(b,c,v);
+  } else if(act==='taf'){
+    openTafsir(b,c,v);
+  } else if(act==='sim'){
+    sheetHide(); openSimilar(b,c,v);
+  } else if(act==='shtext'){
+    shareText(b,c,v);
+  } else if(act==='shimg'){
+    shareImage(b,c,v,v);
+  }
+}
+function setColor(b,c,v,n){
+  const k=keyOf(b,c,v);
+  if(st.colors[k]===n) delete st.colors[k]; else st.colors[k]=n;
+  save(); repaintColors();
+}
+function repaintColors(){
+  document.querySelectorAll('[data-k]').forEach(el=>{
+    const col=st.colors[el.dataset.k]||0;
+    el.classList.remove('col1','col2','col3','col4');
+    if(col) el.classList.add('col'+col);
+  });
+}
+function refreshMarkBtns(){
+  if(!S) return;
+  const k=keyOf(S.b,S.c,S.from);
+  const b=$('btnMark'); if(b) b.textContent = st.marks[k] ? '★ في المفضلة' : '☆ مفضلة';
+}
+/* ===== البداية ===== */
+function renderOnboard(){
+  const box=$('obBooks'); box.innerHTML='';
+  BOOKS.forEach((bk,i)=>{
+    const b=document.createElement('button');
+    b.className='bookbtn'+(st.books.indexOf(i)>=0?' on':'');
+    b.innerHTML='<b style="font-size:14px">'+bk.name+'</b><br><span class="small">'+bk.chapters.length+' إصحاح</span>';
+    b.onclick=()=>{
+      const j=st.books.indexOf(i);
+      if(j>=0){ if(st.books.length>1) st.books.splice(j,1); }
+      else st.books.push(i);
+      st.books.sort((a,b)=>a-b); save(); renderOnboard();
+    };
+    box.appendChild(b);
+  });
+  const d=$('obDose'); d.innerHTML='';
+  [3,5,10,20].forEach(n=>{
+    const b=document.createElement('button');
+    b.className='pill'+(st.daily===n?' on':''); b.textContent=ayahCount(n);
+    b.onclick=()=>{ st.daily=n; save(); renderOnboard(); };
+    d.appendChild(b);
+  });
+  const cb=document.createElement('button');
+  cb.className='pill'; cb.textContent='مخصص';
+  cb.onclick=()=>{ const v=prompt('عايز كام آية في اليوم؟', String(st.daily||3)); const n=parseInt(v,10); if(n>0){ st.daily=n; save(); renderOnboard(); } };
+  d.appendChild(cb);
+  $('obDoseNote').textContent='هتحفظ '+ayahCount(st.daily)+' كل يوم من '+st.books.map(i=>BOOKS[i].name.replace('سفر ','').replace('إنجيل ','')).join(' و ')+'.';
+}
+$('btnObStart').onclick=()=>{
+  st.onboarded=true;
+  if(!st.plan || st.books.indexOf(st.plan.b)<0) st.plan={b:st.books[0],c:1,v:1};
+  save(); go('home');
+};
+
+/* ===== الرئيسية ===== */
+function planRange(){
+  const p=st.plan;
+  const ch=BOOKS[p.b].chapters[p.c-1];
+  const count=Math.max(1, Math.min(st.daily, ch.length - p.v + 1));
+  return {b:p.b,c:p.c,from:p.v,to:p.v+count-1,count:count};
+}
+function renderHome(){
+  const hc=$('homeChips');
+  if(hc) hc.textContent='سلسلة '+st.streak+' يوم · '+st.pts+' نقطة · '+Object.keys(st.marks).length+' في المفضلة';
+  const r=planRange();
+  $('planRef').textContent = refRange(r.b,r.c,r.from,r.to)+' · '+ayahCount(r.count);
+  const done=todayDone();
+  const pct=Math.min(100, Math.round(done/Math.max(1,r.count)*100));
+  $('planBar').style.width=pct+'%';
+  $('planPct').textContent='خلصت '+done+' من '+ayahCount(r.count)+' النهاردة · '+pct+'%';
+  $('btnPlanStart').textContent = done>=r.count ? 'كمّل زيادة' : 'ابدأ واجب النهاردة';
+  $('btnCorr').textContent = st.corr?'شغّال':'مقفول';
+  $('btnCorr').classList.toggle('on', st.corr);
+  $('btnMusic').textContent = st.music?'شغّال':'مقفول';
+  $('btnMusic').classList.toggle('on', st.music);
+  const n=Object.keys(st.review).length;
+  $('revCount').textContent = n ? (ayahCount(n)+' محتاجة مراجعة') : 'مفيش حاجة محتاجة مراجعة';
+  $('statLine').textContent = st.sessions ? ('آخر نسبة: '+st.lastScore+'% · '+st.sessions+' جلسة') : 'لسه مبدأتش';
+  const box=$('planOpts'); box.innerHTML='';
+  [3,5,10,20].forEach(n=>{
+    const b=document.createElement('button');
+    b.className='pill'+(st.daily===n?' on':''); b.textContent=ayahCount(n);
+    b.onclick=()=>{ st.daily=n; save(); renderHome(); };
+    box.appendChild(b);
+  });
+  const cb=document.createElement('button');
+  cb.className='pill'+( [3,5,10,20].indexOf(st.daily)<0 ?' on':'');
+  cb.textContent='مخصص';
+  cb.onclick=()=>{ const v=prompt('عايز كام آية في اليوم؟', String(st.daily||3)); const n=parseInt(v,10); if(n>0){ st.daily=n; save(); renderHome(); } };
+  box.appendChild(cb);
+  applyTheme();
+}
+$('btnPlanStart').onclick=()=>{ const r=planRange(); openRead(r.b,r.c,r.from,r.to); };
+$('btnNextDose').onclick=()=>{
+  const r=planRange(); const ch=BOOKS[r.b].chapters[r.c-1];
+  if(r.to>=ch.length){
+    const n=nextChapterRef(r.b,r.c);
+    const nch=BOOKS[n.b].chapters[n.c-1];
+    openRead(n.b,n.c,1,Math.min(st.daily,nch.length));
+    return;
+  }
+  const from=r.to+1, to=Math.min(ch.length, r.to+st.daily);
+  openRead(r.b,r.c,from,to);
+};
+function nextChapterRef(b,c){
+  if(c<BOOKS[b].chapters.length) return {b:b,c:c+1};
+  return {b:nextBookIdx(b),c:1};
+}
+$('btnChangeBooks').onclick=()=>{ st.onboarded=false; save(); go('onboard'); };
+$('btnCorr').onclick=()=>{ st.corr=!st.corr; save(); renderHome(); renderSet(); };
+$('btnMusic').onclick=()=>{ st.music=!st.music; save(); renderHome(); };
+$('btnGoReview').onclick=()=>go('review');
+$('btnGoStats').onclick=()=>go('stats');
+
+/* ===== اختيار المقطع ===== */
+let pick={b:null,c:null};
+function renderBooks(){
+  $('chapterWrap').classList.add('hidden');
+  $('rangeWrap').classList.add('hidden');
+  const box=$('bookList'); box.innerHTML='';
+  BOOKS.forEach((bk,i)=>{
+    const b=document.createElement('button');
+    b.className='bookbtn';
+    b.innerHTML='<b style="font-size:14px">'+bk.name+'</b><br><span class="small muted">'+bk.chapters.length+' إصحاح</span>';
+    b.onclick=()=>openBook(i);
+    box.appendChild(b);
+  });
+  // بنفتح السفر اللي في الخطة على طول عشان الشاشة ماتبقاش فاضية
+  const start=(st.plan && typeof st.plan.b==='number')?st.plan.b:0;
+  if(BOOKS[start]) openBook(start);
+}
+function openBook(i){
+  pick.b=i; pick.c=null;
+  $('chapterTitle').textContent=BOOKS[i].name;
+  $('chapterWrap').classList.remove('hidden');
+  $('rangeWrap').classList.add('hidden');
+  const g=$('chapterGrid'); g.innerHTML='';
+  BOOKS[i].chapters.forEach((ch,ci)=>{
+    const b=document.createElement('button');
+    b.className='chbtn'; b.textContent=ci+1;
+    b.onclick=()=>openChapter(i,ci+1);
+    g.appendChild(b);
+  });
+}
+function openChapter(b,c){
+  pick.b=b; pick.c=c;
+  const ch=BOOKS[b].chapters[c-1];
+  $('rangeTitle').textContent=ref(b,c)+' · '+ayahCount(ch.length);
+  if(typeof ofPaint==='function') ofPaint(b,c);
+  $('rangeWrap').classList.remove('hidden');
+  $('pickPlayer').innerHTML='';
+  const f=$('fromSel'), t=$('toSel');
+  f.innerHTML=''; t.innerHTML='';
+  ch.forEach((_,i)=>{ f.insertAdjacentHTML('beforeend','<option value="'+(i+1)+'">'+(i+1)+'</option>');
+                      t.insertAdjacentHTML('beforeend','<option value="'+(i+1)+'">'+(i+1)+'</option>'); });
+  f.value='1'; t.value=String(Math.min(3, ch.length));
+  $('rangeNote').classList.add('hidden');
+  /* مفيش قفزة سكرول عند اختيار الإصحاح */
+}
+/* لو «من» أكبر من «لـ» بنصلّحهم ونقول للمستخدم */
+function fixRange(showNote){
+  const f=$('fromSel'), t=$('toSel');
+  let a=parseInt(f.value,10), z=parseInt(t.value,10);
+  if(!(a>0) || !(z>0)) return false;
+  if(a>z){
+    f.value=String(z); t.value=String(a);
+    if(showNote){
+      const n=$('rangeNote');
+      n.textContent='اتظبط: من آية '+z+' لآية '+a;
+      n.classList.remove('hidden');
+      clearTimeout(fixRange._t);
+      fixRange._t=setTimeout(()=>{ n.classList.add('hidden'); },4000);
+    }
+    return true;
+  }
+  return false;
+}
+$('fromSel').onchange=()=>{ if(!fixRange(true)) $('rangeNote').classList.add('hidden'); };
+$('toSel').onchange=()=>{ if(!fixRange(true)) $('rangeNote').classList.add('hidden'); };
+function applyQuick(k){
+  const ch=BOOKS[pick.b].chapters[pick.c-1];
+  const to=(k==='all')?ch.length:Math.min(parseInt(k,10),ch.length);
+  $('fromSel').value='1'; $('toSel').value=String(to);
+}
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>applyQuick(b.dataset.quick));
+$('btnBackBooks').onclick=()=>{ $('chapterWrap').classList.add('hidden'); $('rangeWrap').classList.add('hidden'); };
+$('btnBackChapters').onclick=()=>{ $('rangeWrap').classList.add('hidden'); };
+$('btnStartFromPick').onclick=()=>{
+  if(pick.b===null) return;
+  fixRange(true);
+  const f=parseInt($('fromSel').value,10), t=parseInt($('toSel').value,10);
+  openRead(pick.b,pick.c,f,t);
+};
+$('btnPlayChapter').onclick=()=>{ if(pick.b!==null) mountPlayer('pickPlayer',pick.b,pick.c); };
+$('btnListenChapter').onclick=()=>{ if(pick.b!==null) openListen(pick.b,pick.c,1); };
+
+/* ===== اقرأ الأول ===== */
+let R=null;
+function openRead(b,c,from,to){
+  R={b:b,c:c,from:from,to:to};
+  $('readRef').textContent=refRange(b,c,from,to);
+  const box=$('readVerses'); box.innerHTML='';
+  const ch=BOOKS[b].chapters[c-1];
+  if(from===1 && psalmTitle(b,c)){ box.innerHTML=titleHtml(b,c,from); bindTitlePlay(box,b,c); }
+  for(let v=from; v<=to; v++){
+    const d=document.createElement('div');
+    d.className='verse'; d.dataset.k=keyOf(b,c,v);
+    d.innerHTML='<span class="vnum">'+v+'</span>'+esc(ch[v-1]||'');
+    d.onclick=()=>openSheet(b,c,v);
+    box.appendChild(d);
+  }
+  $('readPlayer').innerHTML='';
+  pushRecent(b,c,from);
+  go('read');
+  repaintColors();
+}
+$('btnReadStart').onclick=()=>{ if(R) startSession(R.b,R.c,R.from,R.to); };
+$('btnReadListen').onclick=()=>{ if(R) playVersesRange(R.b,R.c,R.from,R.to,'readPlayer'); };
+$('btnReadBack').onclick=()=>{ if(R) backToChapter(R.b,R.c); else go('pick'); };
+function backToChapter(b,c){
+  go('pick');
+  openBook(b);
+  openChapter(b,c);
+  /* مفيش قفزة سكرول */
+}
+
+/* ===== التسميع ===== */
+let S=null;
+let SR = null; /* يتبني وقت الضغط على المايك بس — مش عند فتح الصفحة */
+function srCtor(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
+let rec=null, recOn=false, heardWords=[], vj=0, corrTimer=null, typeCorrTimer=null, heardSeen=0, lastHeardAt=Date.now(), finDone={};
+
+function startSession(b,c,from,to,repeat){
+  stopAllAudio(); stopVoice(); if(typeof micClose==='function') micClose();
+  clearTimeout(corrTimer); clearTimeout(typeCorrTimer);
+  if(typeof CORR!=='undefined'){ CORR.q.length=0; CORR.busy=false; }
+  heardWords=[]; vj=0; heardSeen=0; lastHeardAt=Date.now();
+  hintArmed=false; hintMuteUntil=0; sHintAt=0; sHintBusy=false; sHintWord='';
+  const ch=BOOKS[b].chapters[c-1];
+  const verses=[];
+  for(let v=from; v<=to; v++){
+    const raw=(ch[v-1]||'').trim();
+    if(!raw) continue;
+    const words=raw.split(/\s+/).filter(Boolean).map(w=>({raw:w,norm:norm(w),state:0}));
+    verses.push({n:v,words:words});
+  }
+  if(!verses.length) return;
+  const rep=repeat||st.repDefault||1;
+  S={b:b,c:c,from:from,to:to,verses:verses,flat:[],idx:0,mode:(srCtor()?'voice':'tap'),
+     correct:0,wrong:0,ended:false,repeat:rep,left:rep};
+  verses.forEach((vs,vi)=>vs.words.forEach((w,wi)=>S.flat.push({vi:vi,wi:wi})));
+  heardWords=[]; vj=0;
+  $('tasmiRef').textContent=refRange(b,c,from,to);
+  $('typeBox').value='';
+  $('heard').textContent='';
+  const vsx=voiceStatus();
+  if(!vsx.ok && vsx.code==='nosr') S.mode='tap';
+  setNote(vsx.ok ? 'دوس «ابدأ التسميع بالصوت» واقرأ من حفظك، وهنعلم الكلمات واحدة واحدة.' : vsx.msg);
+  setStat('جاهز'); micWaveOn(false);
+  $('btnMic').disabled = !vsx.ok;
+  $('btnRepeat').textContent='تكرار: '+(S.repeat===1?'مرة واحدة':S.repeat+' مرات');
+  refreshMarkBtns();
+  go('tasmi');
+  renderVerseBox();
+  applyMode();
+  updateProgress();
+}
+function renderVerseBox(){
+  const box=$('verseBox'); box.innerHTML='';
+  if(S.from===1 && psalmTitle(S.b,S.c)){ box.innerHTML=titleHtml(S.b,S.c,S.from); bindTitlePlay(box,S.b,S.c); }
+  S.verses.forEach((vs,vi)=>{
+    const d=document.createElement('div'); d.className='verse';
+    d.dataset.k=keyOf(S.b,S.c,vs.n);
+    d.innerHTML='<span class="vnum">'+vs.n+'</span>';
+    vs.words.forEach((w,wi)=>{
+      const s=document.createElement('span');
+      s.className='w'; s.id='w-'+vi+'-'+wi; s.textContent=w.raw;
+      d.appendChild(s); d.appendChild(document.createTextNode(' '));
+    });
+    const more=document.createElement('button');
+    more.className='shx vmore'; more.textContent='⋮';
+    more.onclick=(e)=>{ e.stopPropagation(); openSheet(S.b,S.c,vs.n); };
+    d.appendChild(more);
+    box.appendChild(d);
+  });
+  paintWords();
+  repaintColors();
+}
+function paintWords(){
+  S.verses.forEach((vs,vi)=>vs.words.forEach((w,wi)=>{
+    const el=$('w-'+vi+'-'+wi); if(!el) return;
+    el.className='w'+(w.state===1?' ok':w.state===2?' bad':'');
+    if(el.textContent!==w.raw) el.textContent=w.raw;
+  }));
+  document.querySelectorAll('#verseBox .verse.cur').forEach(v=>v.classList.remove('cur'));
+  if(S.idx<S.flat.length){
+    const f=S.flat[S.idx], el=$('w-'+f.vi+'-'+f.wi);
+    if(el){ el.classList.add('cur'); const v=el.closest('.verse'); if(v) v.classList.add('cur'); }
+  }
+}
+function recount(){
+  let c=0,w=0;
+  S.verses.forEach(v=>v.words.forEach(x=>{ if(x.state===1)c++; else if(x.state===2)w++; }));
+  S.correct=c; S.wrong=w;
+}
+function updateProgress(){
+  const total=S.flat.length, done=S.correct+S.wrong;
+  $('progBar').style.width=Math.round(done/Math.max(1,total)*100)+'%';
+}
+function applyMode(){
+  const m=S.mode;
+  $('micBar').classList.toggle('hidden', m!=='voice');
+  document.body.classList.toggle('barvis', m==='voice');
+  micBarSync(); setTimeout(micBarSync,60);
+  const mn=$('modeNote'); if(mn) mn.classList.toggle('hidden', m==='voice');
+  $('tapArea').classList.toggle('hidden', m==='type');
+  $('typeArea').classList.toggle('hidden', m!=='type');
+  $('orderArea').classList.toggle('hidden', m!=='order');
+  $('recArea').classList.toggle('hidden', m!=='rec');
+  if(m==='order') ordInit();
+  const MNAME={voice:'بالصوت',tap:'بالضغط',type:'بالكتابة',order:'ترتيب الكلمات',rec:'سجّل صوتك'};
+  $('btnMode').textContent = MNAME[m];
+  $('btnMode').setAttribute('aria-label','الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير');
+  $('btnMode').title='الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير';
+  if(m!=='voice') stopVoice();
+}
+function markWrong(vi,wi){
+  const w=S.verses[vi].words[wi];
+  if(w.state===2) return;
+  w.state=2;
+  setStat('راجع هذه','bad');
+  scheduleCorrection(vi,wi);
+}
+function nextWord(){
+  if(S.idx>=S.flat.length) return;
+  const f=S.flat[S.idx];
+  S.verses[f.vi].words[f.wi].state=1; S.idx++;
+  recount(); paintWords(); updateProgress();
+  if(S.idx>=S.flat.length) endOrWait();
+}
+function wrongWord(){
+  if(S.idx>=S.flat.length) return;
+  const f=S.flat[S.idx];
+  markWrong(f.vi,f.wi); S.idx++;
+  recount(); paintWords(); updateProgress();
+  if(S.idx>=S.flat.length) endOrWait();
+}
+function endOrWait(){
+  finish();
+}
+let hintTimer=null;
+function hintWord(){
+  if(S.idx>=S.flat.length) return;
+  const f=S.flat[S.idx], el=$('w-'+f.vi+'-'+f.wi), w=S.verses[f.vi].words[f.wi];
+  el.classList.add('hint'); el.textContent=w.raw.slice(0,2)+'…';
+  clearTimeout(hintTimer);
+  hintTimer=setTimeout(()=>{ el.classList.remove('hint'); el.textContent=w.raw; paintWords(); },1500);
+}
+function revealAll(){
+  S.flat.forEach(f=>{ const w=S.verses[f.vi].words[f.wi]; if(!w.state) w.state=2; });
+  S.idx=S.flat.length; recount(); paintWords(); updateProgress(); finish();
+}
+/* الشريط السفلي: العين بتكشف الكل · الترس بيفتح إعدادات سريعة من غير ما تسيب التسميع */
+$('micEye').onclick=()=>{ if(typeof revealAll==='function') revealAll(); };
+$('micGear').onclick=()=>openQuickSet();
+function openQuickSet(){
+  let h='';
+  h+='<button class="shitem" data-qs="theme">'+IC.color+'<span class="lbl">الوضع الليلي: '+(st.theme==='night'?'مفتوح':'مقفول')+'</span></button>';
+  h+='<button class="shitem" data-qs="hint">'+IC.head+'<span class="lbl">التذكير الصوتي: '+(st.silentHint!==false?'مفتوح':'مقفول')+'</span></button>';
+  h+='<div class="swrow"><button class="swclear" data-qs="sz0">خط أصغر</button><button class="swclear" data-qs="sz1">خط أكبر</button></div>';
+  h+='<button class="shitem" data-qs="full">'+IC.taf+'<span class="lbl">الإعدادات الكاملة</span></button>';
+  sheetShow(h,'إعدادات سريعة');
+  $('shBody').onclick=(e)=>{
+    const b=e.target.closest('[data-qs]'); if(!b) return;
+    const q=b.dataset.qs;
+    if(q==='theme'){ toggleTheme(); openQuickSet(); }
+    else if(q==='hint'){ st.silentHint = (st.silentHint!==false)?false:true; save(); openQuickSet(); }
+    else if(q==='sz0'||q==='sz1'){ st.vs=Math.max(0,Math.min(2,(st.vs===undefined?1:st.vs)+(q==='sz0'?-1:1))); save(); applySize(); openQuickSet(); }
+    else if(q==='full'){ sheetHide(); go('set'); }
+  };
+}
+$('btnNext').onclick=nextWord;
+$('btnRec').onclick=recToggle;
+$('btnRecPlay').onclick=()=>{ if(!REC.url) return; const a=new Audio(REC.url); a.play().catch(()=>{}); };
+$('btnWrong').onclick=wrongWord;
+$('btnHint').onclick=hintWord;
+$('btnRevealAll').onclick=revealAll;
+$('btnFinishNow').onclick=revealAll;
+$('btnExitTasmi').onclick=()=>{
+  const b=S?S.b:null, c=S?S.c:null, f=S?S.from:null, t=S?S.to:null;
+  const touched=!!(S && !S.ended && (S.correct+S.wrong)>0);
+  if(touched && !confirm('تخرج من التسميع؟ اللي عملته في الجلسة دي هيتلغى.')) return;
+  stopVoice(); if(typeof micClose==='function') micClose(); clearTimeout(corrTimer); S=null;
+  if(b!==null) openRead(b,c,f,t); else go('home');   // نرجع للآية اللي كان بيقراها
+};
+
+/* ===== تسجيل صوت المستخدم ===== */
+let REC={mr:null,chunks:[],url:null,on:false};
+async function recToggle(){
+  const b=$('btnRec'), note=$('recNote');
+  if(REC.on){ try{ REC.mr.stop(); }catch(e){} return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+    if(note) note.textContent='المتصفح ده مش بيدعم التسجيل. جرّب كروم أو سفاري.';
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    REC.chunks=[];
+    const mr=new MediaRecorder(stream);
+    REC.mr=mr;
+    mr.ondataavailable=e=>{ if(e.data&&e.data.size) REC.chunks.push(e.data); };
+    mr.onstop=()=>{
+      REC.on=false;
+      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      if(REC.url){ try{ URL.revokeObjectURL(REC.url); }catch(e){} }
+      const blob=new Blob(REC.chunks,{type:REC.chunks[0]?REC.chunks[0].type:'audio/webm'});
+      REC.url=URL.createObjectURL(blob);
+      const pb=$('btnRecPlay'); if(pb) pb.disabled=false;
+      if(b) b.textContent='● سجّل تاني';
+      if(note) note.textContent='اتسجل '+Math.round(blob.size/1024)+' كيلو — دوس «اسمع تسجيلك».';
+    };
+    mr.start();
+    REC.on=true;
+    if(b) b.textContent='■ وقّف التسجيل';
+    if(note) note.textContent='بيسجل…';
+  }catch(e){
+    if(note) note.textContent='مقدرتش أفتح المايك — اسمح للتسجيل من إعدادات المتصفح.';
+  }
+}
+let ORD={pool:[],built:[]};
+function ordInit(){
+  if(!S) return;
+  const ws=S.flat.map(f=>S.verses[f.vi].words[f.wi]);
+  ORD.pool=ws.slice().sort(()=>Math.random()-0.5);
+  ORD.built=[];
+  ordPaint();
+}
+function ordPaint(){
+  const pool=$('ordPool'), built=$('ordBuilt'); if(!pool||!built) return;
+  pool.innerHTML=ORD.pool.map((w,i)=>'<button class="gword" data-i="'+i+'">'+w.raw+'</button>').join('')||'<span class="small muted">خلصت ✓</span>';
+  built.innerHTML=ORD.built.map(w=>'<span class="gword built">'+w.raw+'</span>').join('')||'<span class="small muted">الآية هتتبني هنا</span>';
+  pool.querySelectorAll('.gword').forEach(el=>el.onclick=()=>ordTap(+el.dataset.i,el));
+}
+function ordTap(i,el){
+  if(!S||!S.flat.length) return;
+  const f=S.flat[ORD.built.length]; if(!f) return;
+  const expect=S.verses[f.vi].words[f.wi];
+  const w=ORD.pool[i];
+  if(w && w.raw===expect.raw){
+    ORD.built.push(w); ORD.pool.splice(i,1);
+    try{ gTone('ok'); }catch(e){}
+    S.verses[f.vi].words[f.wi].state=1;
+    S.idx=ORD.built.length; recount(); paintWords(); ordPaint();
+    if(ORD.built.length===S.flat.length){ setTimeout(()=>{ endOrWait(); },400); }
+  }else{
+    try{ gTone('bad'); }catch(e){}
+    if(el){ el.classList.add('wrong'); setTimeout(()=>el.classList.remove('wrong'),400); }
+  }
+}
+$('btnMode').onclick=()=>{
+  if(!S) return;
+  S.mode = S.mode==='voice'?'tap':S.mode==='tap'?'type':S.mode==='type'?'order':S.mode==='order'?'rec':'voice';
+  applyMode();
+  if(S.mode==='type') $('typeBox').focus();
+};
+$('btnSkipType').onclick=()=>{ if(S){ S.mode='tap'; applyMode(); } };
+$('btnRepeat').onclick=()=>{
+  if(!S) return;
+  const opts=[1,2,3,5];
+  const i=opts.indexOf(S.repeat);
+  S.repeat=opts[(i+1)%opts.length]; S.left=S.repeat;
+  $('btnRepeat').textContent='تكرار: '+(S.repeat===1?'مرة واحدة':S.repeat+' مرات');
+};
+$('btnMark').onclick=()=>{
+  if(!S) return;
+  const k=keyOf(S.b,S.c,S.from);
+  if(st.marks[k]){ delete st.marks[k]; } else { st.marks[k]={ts:Date.now(),note:''}; }
+  save(); refreshMarkBtns();
+};
+
+/* ===== التصحيح بالصوت بعد ثانيتين ===== */
+const CORR={q:[],busy:false};
+function scheduleCorrection(vi,wi){
+  if(!st.corr) return;
+  if(CORR.q.length>=8) return;            // النتيجة تظهر فورًا، والتصحيح بيكمّل بعدها
+  CORR.q.push({vi:vi,wi:wi});
+  if(!CORR.busy){ CORR.busy=true; setTimeout(runCorrQueue, Math.max(1,st.corrDelay||2)*1000); }
+}
+function corrNote(){
+  const n=$('resCorrNote'); if(!n) return;
+  if(CORR.q.length){ n.classList.remove('hidden'); n.textContent='بسمّعك غلطاتك… فاضل '+CORR.q.length; }
+  else { n.classList.add('hidden'); n.textContent=''; }
+}
+function runCorrQueue(){
+  if(!st.corr || !CORR.q.length){
+    CORR.busy=false; corrNote();
+    if(S && S.pendingFinish){ S.pendingFinish=false; finish(); }
+    return;
+  }
+  const it=CORR.q.shift();
+  corrNote();
+  playWord(it.vi,it.wi);
+  setTimeout(runCorrQueue, 2300);
+}
+function playWord(vi,wi,label,tight){
+  if(!S) return;
+  const vs=S.verses[vi], w=vs.words[wi];
+  const el=$('w-'+vi+'-'+wi);
+  if(el){ el.classList.add('hint'); setTimeout(()=>{ if(el.classList.contains('hint')) el.classList.remove('hint'); },2600); }
+  const t=verseTime(S.b,S.c,vs.n);
+  if(!t){ speak(w.raw); return; }
+  const au=getAudio(S.b,S.c);
+  const doPlay=()=>{
+    const s=t[0], e=t[1], dur=Math.max(0.5,e-s);
+    // تقدير أدق لموضع الكلمة: حروف + وقفة عند علامات الترقيم (القارئ بيقف عندها فعلًا)
+    let before=0, total=0;
+    vs.words.forEach((x,i)=>{
+      let L=x.norm.length+1;
+      if(/[،.:؛؟!]$/.test(x.raw)) L+=2.2;
+      if(x.raw.length<=2) L=Math.max(1,L-0.4);
+      total+=L; if(i<wi) before+=L;
+    });
+    const est=s+(before/Math.max(1,total))*dur;
+    if(tight){
+      // التذكير: مقطع الكلمة لوحدها بس (ثانية أو أقل) — مش التسجيل كله
+      const wl=Math.max(1,w.norm.length+1);
+      let a=Math.max(s, est-0.10);
+      let z=Math.min(e, est+(wl/Math.max(1,total))*dur+0.12);
+      if(z-a>1.5) z=a+1.5;
+      if(z-a<0.5) z=Math.min(e, a+0.5);
+      playRange(S.b,S.c, a, z-a, label||('تذكير — '+w.raw), {type:'verse',b:S.b,c:S.c,v:vs.n,noRepeat:true,slice:[a,z]});
+      return;
+    }
+    playRange(S.b,S.c, Math.max(s,est-0.25), Math.min(2.6, Math.max(1.2, e-est+0.4)), label||('التصحيح — '+ref(S.b,S.c,vs.n)), {type:'verse',b:S.b,c:S.c,v:vs.n,noRepeat:true});
+  };
+  if(au.readyState>=2){ doPlay(); return; }
+  let done=false;
+  const fallback=()=>{ if(done) return; done=true; speak(w.raw); };
+  au.addEventListener('loadedmetadata', ()=>{ if(done) return; done=true; doPlay(); }, {once:true});
+  au.addEventListener('error', fallback, {once:true});
+  setTimeout(()=>{ if(!done){ done=true; doPlay(); } }, 4000);
+}
+function speak(txt){
+  if(!('speechSynthesis' in window)) return;
+  const u=new SpeechSynthesisUtterance(txt);
+  u.lang='ar-EG'; u.rate=0.9;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ===== التسميع بالصوت ===== */
+function setMicLabel(t){ const l=$('micLabel'); if(l) l.textContent=t; }
+function setNote(t){
+  const a=$('micNote'); if(a) a.textContent=t;
+  const b=$('modeNote'); if(b) b.textContent=t;
+}
+/* كلمة الحالة القصيرة في الشريط السفلي: جاهز · بسمعك… · أعدت هذه · راجع هذه · خلّصت الآية */
+function setStat(t,cls){
+  const s=$('micStatus'); if(!s) return;
+  s.textContent=t;
+  s.className='micstat'+(cls?' '+cls:'');
+}
+function micWaveOn(on){ const w=$('micWave'); if(w) w.classList.toggle('on',!!on); }
+/* ارتفاع الشريط بيتقاس ويتحفظ في --micbarh عشان المشغّل الصغير يقعد فوقه بالظبط */
+function micBarSync(){
+  const b=$('micBar'); if(!b) return;
+  const h=b.classList.contains('hidden')?0:Math.round(b.getBoundingClientRect().height||0);
+  document.documentElement.style.setProperty('--micbarh', h+'px');
+}
+/* ===== المايك: بنفتحه مرة واحدة في الجلسة وبنسيبه مفتوح ===== */
+let MICSTREAM=null, micOpening=null;
+function micOpen(){
+  if(MICSTREAM && MICSTREAM.getAudioTracks && MICSTREAM.getAudioTracks().some(t=>t.readyState==='live')) return Promise.resolve(true);
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return Promise.resolve(false);
+  if(micOpening) return micOpening;
+  micOpening = navigator.mediaDevices.getUserMedia({audio:true})
+    .then(st=>{ MICSTREAM=st; micOpening=null; return true; })
+    .catch(()=>{ micOpening=null; return false; });
+  return micOpening;
+}
+function micMute(on){
+  try{ if(MICSTREAM) MICSTREAM.getAudioTracks().forEach(t=>{ t.enabled=!on; }); }catch(e){}
+}
+function micClose(){
+  try{ if(MICSTREAM) MICSTREAM.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); }catch(e){}
+  MICSTREAM=null; micOpening=null;
+}
+function startVoice(){
+  const vsx=voiceStatus();
+  if(!vsx.ok){ setNote(vsx.msg); return; }
+  if(!srCtor()){ setNote('المتصفح ده مش بيدعم التسميع بالصوت. استخدم «الكلمة الجاية» أو «بالكتابة».'); return; }
+  if(recOn || !S) return;
+  recOn=true;                       // نمنع البدء مرتين
+  // الإذن/الستريم مرة واحدة بس — لو مفتوح خلاص مش بنطلبه تاني
+  micOpen().then(()=>{ if(recOn && S && !S.ended) startRec(); });
+}
+function startRec(){
+  try{
+    if(!SR) SR=srCtor();
+    rec=new SR();
+    rec.lang='ar-EG'; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=1;
+    rec.onresult=e=>{
+      // العرض بس من النص المؤقت · المطابقة من النتائج النهائية بس
+      // (كروم بيغيّر النص المؤقت، فلو طابقنا عليه الكلمات بتتزحزح وبتطلع غلط)
+      const shown=[], fin=[];
+      for(let i=0;i<e.results.length;i++){
+        const r=e.results[i]; if(!r) continue;
+        const tr=(((r[0]&&r[0].transcript)||'')+'').split(/\s+/).filter(Boolean);
+        for(const w of tr) shown.push(w);
+        if(r.isFinal && !finDone[i]){ finDone[i]=1; for(const w of tr) fin.push(w); }
+      }
+      heardWords=shown;
+      if(fin.length) processHeard(fin);
+      else $('heard').textContent=shown.slice(-10).join(' ');
+    };
+    rec.onerror=e=>{
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        setNote(inAppBrowser()
+          ? 'التطبيق اللي فاتح منه البرنامج مش بيسمح بالمايك. افتح الملف في كروم.'
+          : 'محتاج تسمح للبرنامج باستخدام المايك من إعدادات المتصفح.');
+        stopVoice();
+      }
+      else if(e.error==='network'){ setNote('التسميع بالصوت في كروم محتاج نت. لو النت قطع استخدم «الكلمة الجاية».'); }
+      else if(e.error==='audio-capture'){ setNote('مش لاقي مايك على الجهاز.'); stopVoice(); }
+    };
+    rec.onstart=()=>{ finDone={}; heardWords=[]; vj=0; heardSeen=0; lastHeardAt=Date.now(); };
+    rec.onend=()=>{ if(recOn && S && !S.ended){ try{ rec.start(); }catch(err){} } };
+    rec.start();
+    recOn=true; $('micDot').classList.add('on'); setMicLabel('وقف السماع');
+    setNote('بسمعك… اقرأ على مهلك.'); setStat('بسمعك…','live'); micWaveOn(true);
+    startSilenceWatch();
+  }catch(err){ recOn=false; setNote('مش قادر أشغّل المايك. جرّب «الكلمة الجاية».'); }
+}
+function stopVoice(){
+  recOn=false;
+  if(rec){ try{ rec.onend=null; rec.stop(); }catch(e){} rec=null; }
+  const d=$('micDot'); if(d) d.classList.remove('on');
+  setMicLabel('ابدأ التسميع بالصوت');
+  setStat('جاهز'); micWaveOn(false);
+  // الستريم بيفضل مفتوح — بنقفله بس لما الجلسة تخلص
+}
+function lev1(a,b){
+  if(a===b) return true;
+  const la=a.length, lb=b.length;
+  if(Math.abs(la-lb)>1 || Math.min(la,lb)<4) return false;
+  let i=0,j=0,diff=0;
+  while(i<la && j<lb){
+    if(a[i]===b[j]){ i++; j++; continue; }
+    diff++;
+    if(diff>1) return false;
+    if(la>lb) i++; else if(lb>la) j++; else { i++; j++; }
+  }
+  return true;
+}
+function wNear(a,b){
+  if(a===b) return true;
+  return lev1(a,b);
+}
+function heardPaint(){
+  if(!S) return;
+  recount(); paintWords(); updateProgress();
+  const f=S.flat[S.idx];
+  if(f){
+    const el=$('w-'+f.vi+'-'+f.wi);
+    if(el && el.scrollIntoView){
+      const r=el.getBoundingClientRect();
+      if(r.top<170 || r.bottom>window.innerHeight-130) el.scrollIntoView({block:'center',behavior:'smooth'});
+    }
+  }
+}
+/* المطابقة: كل كلمة نهائية بتتسمع بندوّر عليها في الـ٤ كلمات اللي جايين.
+   اللي بينطّ (غلطة) بيتعلم أحمر — كلمة واحدة لكل غلطة.
+   الكلمة اللي مش من الآية خالص بتتعدّى كضوضاء من السماع ومابتتحسبش غلط. */
+function processHeard(list){
+  if(!S || S.ended) return;
+  const arr=Array.isArray(list)?list:[list];
+  const heard=arr.map(x=>norm(String(x||''))).filter(Boolean);
+  if(!heard.length) return;
+  if(Date.now()<hintMuteUntil) return;      // صوت التذكير نفسه مايتحسبش كلام المستخدم
+  lastHeardAt=Date.now();
+  hintArmed=true;
+  if(typeof sHintWord!=='undefined' && sHintWord){ sHintWord=''; if(recOn) setNote('بسمعك… اقرأ على مهلك.'); }
+  const LOOK=4;
+  let k=0, noise=0, anyWrong=false;
+  const vi0 = S.idx<S.flat.length ? S.flat[S.idx].vi : -1;
+  while(k<heard.length && S.idx<S.flat.length){
+    const hw=heard[k];
+    let found=-1;
+    for(let d=0; d<LOOK && S.idx+d<S.flat.length; d++){
+      const f=S.flat[S.idx+d];
+      if(wNear(S.verses[f.vi].words[f.wi].norm, hw)){ found=d; break; }
+    }
+    if(found>=0){
+      for(let d=0; d<found && S.idx<S.flat.length; d++){
+        const f=S.flat[S.idx]; markWrong(f.vi,f.wi); S.idx++; anyWrong=true;
+      }
+      if(S.idx<S.flat.length){
+        const f=S.flat[S.idx]; S.verses[f.vi].words[f.wi].state=1; S.idx++;
+      }
+      k++; noise=0;
+    } else {
+      k++; noise++;
+      if(noise>=4 && S.idx<S.flat.length){
+        const f=S.flat[S.idx]; markWrong(f.vi,f.wi); S.idx++; noise=0; anyWrong=true;
+      }
+    }
+  }
+  $('heard').textContent=heardWords.slice(-10).join(' ');
+  heardPaint(); micBarSync();
+  const vi1 = S.idx<S.flat.length ? S.flat[S.idx].vi : -1;
+  if(vi1>vi0) setStat('خلّصت الآية','ok');
+  else if(anyWrong) setStat('راجع هذه','bad');
+  else setStat('أعدت هذه','ok');
+  if(S.idx>=S.flat.length){ stopVoice(); finish(); }
+}
+/* ===== تذكير صوتي بعد سكوت ثانيتين (في التسميع بالصوت بس) ===== */
+let sHintAt=0, sHintBusy=false, sHintWord='', hintArmed=false, hintMuteUntil=0;
+function silentHintOn(){ return st.silentHint!==false; }
+function silentCheck(){
+  if(!recOn || !S || S.ended || S.mode!=='voice') return;
+  if(!silentHintOn() || sHintBusy) return;
+  if(!hintArmed) return;                                      // مايبدأش غير بعد ما يقرأ أول كلمة
+  if(S.idx>=S.flat.length) return;
+  if(typeof CORR!=='undefined' && CORR.busy) return;          // مش بنتكلم فوق تصحيح شغّال
+  if(MINI.el && !MINI.el.paused) return;                      // ولا فوق صوت شغّال
+  const now=Date.now();
+  if(now-lastHeardAt<2000) return;                            // لسه بيقرأ
+  if(now-sHintAt<2000) return;                                // قال التذكير قريب
+  sHintAt=now;
+  speakHint();
+}
+function speakHint(){
+  const f=S && S.flat[S.idx]; if(!f) return;
+  const w=S.verses[f.vi].words[f.wi];
+  if(!w) return;
+  sHintWord=w.raw;
+  sHintBusy=true;
+  setNote('تذكير: الكلمة اللي جاية «'+w.raw+'»');
+  // المايك بيفضل شغال — بنكتم التراك ونتجاهل أي نتيجة وقت التذكير (مفيش طلب إذن جديد)
+  hintMuteUntil=Date.now()+8000;
+  micMute(true);
+  playWord(f.vi,f.wi,'تذكير — '+w.raw,true);   // نفس صوت التصحيح (د. عادل نصحي) — مقطع الكلمة بس
+  let fired=false, started=false;
+  const t0=Date.now();
+  const done=()=>{
+    if(fired) return; fired=true;
+    setTimeout(()=>{
+      sHintBusy=false;
+      hintMuteUntil=Date.now()+700;      // بنسيب السماع يفضى من صوت التذكير نفسه
+      micMute(false);
+      lastHeardAt=Date.now();             // السكوت الجديد بيبدأ من بعد التذكير
+      if(S && !S.ended && sHintWord) setNote('تذكير: قول «'+sHintWord+'»');
+    }, 320);
+  };
+  // بنستنى الصوت يخلص (أو يقف) وبعدها نرجّع السماع
+  const watch=()=>{
+    if(fired) return;
+    const el=MINI.el;
+    if(el && !el.paused && el.currentTime>0) started=true;
+    if(started && (!el || el.paused || el.ended)){ done(); return; }
+    if(Date.now()-t0>5200){ done(); return; }
+    setTimeout(watch,180);
+  };
+  setTimeout(watch,180);
+}
+setInterval(silentCheck, 400);
+
+/* تنبيه السكوت */
+let silenceTimer=null;
+function startSilenceWatch(){
+  clearInterval(silenceTimer);
+  silenceTimer=setInterval(()=>{
+    if(!recOn || !S || S.ended){ clearInterval(silenceTimer); return; }
+    if(Date.now()-lastHeardAt>7000){ setNote('مش سامعك… قرّب المايك أو اتكلم أعلى شوية.'); }
+    else if($('micNote').textContent.indexOf('مش سامعك')>=0){ setNote('بسمعك… اقرأ على مهلك.'); }
+  }, 2000);
+}
+$('btnMic').onclick=()=>{ if(recOn) stopVoice(); else startVoice(); };
+
+/* ===== تصحيح الكتابة ===== */
+function checkTyped(){
+  if(!S || S.ended) return;
+  const rawTyped=($('typeBox').value||'').trim();
+  if(!rawTyped){
+    setNote('اكتب الآيات الأول، وبعدين دوس «صحّح».');
+    const tb=$('typeBox'); if(tb) tb.focus();
+    return;
+  }
+  const typed=rawTyped.split(/\s+/).filter(Boolean).map(norm);
+  const expected=S.flat.map(f=>S.verses[f.vi].words[f.wi].norm);
+  const n=expected.length, m=typed.length;
+  const dp=[]; for(let i=0;i<=n;i++) dp.push(new Uint16Array(m+1));
+  for(let i=1;i<=n;i++) for(let j=1;j<=m;j++){
+    dp[i][j]=expected[i-1]===typed[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  }
+  const matched=new Array(n).fill(false);
+  let i=n,j=m;
+  while(i>0 && j>0){
+    if(expected[i-1]===typed[j-1]){ matched[i-1]=true; i--; j--; }
+    else if(dp[i-1][j]>=dp[i][j-1]) i--; else j--;
+  }
+  S.flat.forEach((f,k)=>{
+    const w=S.verses[f.vi].words[f.wi];
+    w.state=matched[k]?1:2;
+  });
+  S.idx=S.flat.length; recount(); paintWords(); updateProgress();
+  const firstBad=S.flat.findIndex((f,k)=>!matched[k]);
+  if(firstBad>=0 && st.corr){
+    const f=S.flat[firstBad];
+    clearTimeout(typeCorrTimer);
+    typeCorrTimer=setTimeout(()=>{ if(S) playWord(f.vi,f.wi); }, Math.max(1,st.corrDelay||2)*1000);
+  }
+  finish();
+}
+$('btnCheckType').onclick=checkTyped;
+/* ===== النتيجة ===== */
+function finish(){
+  if(!S || S.ended) return;
+  stopVoice(); if(typeof micClose==='function') micClose(); clearTimeout(corrTimer);
+  S.ended=true;
+  const total=S.correct+S.wrong;
+  const pct=total?Math.round(S.correct/total*100):0;
+  $('resScore').innerHTML=pct+'<small>%</small>';
+  $('resLine').textContent=S.correct+' صح · '+S.wrong+' غلط أو ناقص · من '+S.flat.length+' كلمة';
+  $('resRef').textContent=refRange(S.b,S.c,S.from,S.to)+(S.repeat>1?' · تكرار '+S.repeat+' مرات':'');
+  const box=$('resVerses'); box.innerHTML='';
+  if(S.from===1 && psalmTitle(S.b,S.c)){ box.innerHTML=titleHtml(S.b,S.c,S.from); bindTitlePlay(box,S.b,S.c); }
+  S.verses.forEach(vs=>{
+    const d=document.createElement('div');
+    d.className='verse'; d.dataset.k=keyOf(S.b,S.c,vs.n);
+    d.innerHTML='<span class="vnum">'+vs.n+'</span>';
+    vs.words.forEach(w=>{
+      const s=document.createElement('span');
+      s.className='w '+(w.state===1?'ok':'bad'); s.textContent=w.raw;
+      d.appendChild(s); d.appendChild(document.createTextNode(' '));
+    });
+    d.onclick=()=>openSheet(S.b,S.c,vs.n);
+    box.appendChild(d);
+  });
+  st.sessions++; st.pts+=S.correct; st.lastScore=pct;
+  const today=todayKey();
+  if(st.lastDay!==today){
+    st.streak=(st.lastDay && dayDiff(st.lastDay,today)===1)?st.streak+1:1;
+    st.lastDay=today;
+  }
+  let clean=0;
+  S.verses.forEach(vs=>{
+    const bad=vs.words.some(w=>w.state===2);
+    const k=keyOf(S.b,S.c,vs.n);
+    if(bad){ st.review[k]={n:((st.review[k]&&st.review[k].n)||0)+1}; }
+    else { clean++; if(pct===100){ delete st.review[k]; st.mastered[k]=(st.mastered[k]||0)+1; } }
+  });
+  addToday(clean);
+  const allClean=S.verses.every(vs=>vs.words.every(w=>w.state!==2));
+  const p=st.plan;
+  if(allClean && p.b===S.b && p.c===S.c && S.to>=p.v) advancePlan(S.b,S.c,S.to+1);
+  save();
+  $('resPlayer').innerHTML='';
+  $('resSimilar').innerHTML='';
+  try{ $('btnTaf').style.display = (typeof tafHas!=='function' || tafHas(S.b,S.c)) ? '' : 'none'; }catch(e){}
+  go('result');
+  repaintColors();
+  $('btnAgain').textContent = S.repeat>1 ? ('كرر ('+(S.repeat-S.left+1)+' من '+S.repeat+')') : 'سمّع تاني';
+}
+function nextBookIdx(b){
+  const i=st.books.indexOf(b);
+  if(i<0) return st.books[0];
+  return st.books[(i+1)%st.books.length];
+}
+function advancePlan(b,c,nextV){
+  const ch=BOOKS[b].chapters[c-1];
+  if(nextV>ch.length){
+    if(c<BOOKS[b].chapters.length) st.plan={b:b,c:c+1,v:1};
+    else st.plan={b:nextBookIdx(b),c:1,v:1};
+  } else st.plan={b:b,c:c,v:nextV};
+}
+$('btnAgain').onclick=()=>{
+  if(!S) return;
+  const more = S.left>1;
+  const left = more ? S.left-1 : 1;
+  const rep = more ? S.repeat : 1;
+  startSession(S.b,S.c,S.from,S.to,rep);
+  S.left = left;
+  if(rep>1) $('heard').textContent='تكرار '+(rep-left+1)+' من '+rep;
+};
+$('btnHomeFromRes').onclick=()=>go('home');
+$('btnListen').onclick=()=>{ if(S) mountPlayer('resPlayer',S.b,S.c); };
+$('btnSimilar').onclick=()=>{ if(S) openSimilar(S.b,S.c,S.from); };
+$('btnTaf').onclick=()=>{ if(S) openTafsir(S.b,S.c,S.from); };

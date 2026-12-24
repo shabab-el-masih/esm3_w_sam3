@@ -195,13 +195,29 @@ nav button.on{color:var(--gold)}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .micbar{display:block;text-align:center;background:var(--card);border:2px solid var(--border);
-  border-radius:14px;padding:12px 12px 12px;margin:0 0 10px;box-shadow:var(--shadow)}
-.micbar .btn{padding:12px 10px;font-size:14px;margin-top:10px}
-.mictop{display:block;text-align:center;line-height:1.6}
-.micdot{display:inline-block;vertical-align:middle;margin-left:6px;margin-bottom:2px}
-.micdot{width:9px;height:9px;border-radius:50%;background:rgba(201,166,72,.5);flex:0 0 auto}
+  border-radius:14px;padding:8px 10px 10px;margin:0 0 10px;box-shadow:var(--shadow)}
+.micbar .btn{padding:10px 10px;font-size:13.5px;margin-top:8px}
+.mictop{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.4;flex-wrap:nowrap}
+.micdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(201,166,72,.5);flex:0 0 auto}
 .micdot.on{background:var(--red)}
+.micstat{font-size:12.5px;font-weight:800;color:var(--goldD);min-width:56px}
+.micstat.live{color:var(--green)}
+.micstat.ok{color:var(--green)}
+.micstat.bad{color:var(--red)}
+.micbtn{background:transparent;border:0;color:var(--muted);padding:4px;border-radius:8px;font-family:inherit;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;width:28px;height:28px}
+.micbtn:active{background:rgba(201,166,72,.28)}
+.micwave{display:inline-block;width:46px;height:10px;border-radius:6px;
+  background:repeating-linear-gradient(90deg,var(--goldD) 0 3px,transparent 3px 7px);opacity:.4}
+.micwave.on{opacity:1;animation:micw .9s linear infinite}
+@keyframes micw{from{background-position:0 0}to{background-position:14px 0}}
 .micnote{font-size:12.5px;color:var(--muted);line-height:1.6}
+/* الشريط السفلي الثابت (وضع التسميع بالصوت) */
+body.session #micBar{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);z-index:45;
+  max-width:640px;margin:0 auto;border-radius:14px 14px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+/* التنقّل مخفي جوّه الجلسة، فالشريط بيلزق في الآخر خالص — والمشغّل الصغير يقعد فوقه */
+body.session.barvis #mini{bottom:calc(var(--micbarh,106px) + 12px)}
+body.session.barvis #sc-tasmi{padding-bottom:calc(var(--micbarh,106px) + 24px)}
 .heard{font-size:13px;color:var(--ink2);line-height:1.6;margin-top:4px;min-height:0;overflow:hidden;text-align:center;font-weight:700}
 .heard:empty{display:none}
 .audiobar{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:10px;margin-top:10px}
@@ -582,9 +598,16 @@ select.pill{appearance:none;text-align:center;min-width:74px}
     <p class="small hidden" id="modeNote" style="margin:8px 0 0"></p>
 
     <div class="micbar" id="micBar">
-      <div class="mictop"><span class="micdot" id="micDot"></span><span class="micnote" id="micNote">دوس الزرار واقرأ من حفظك، وهنعلم الكلمات واحدة واحدة.</span></div>
+      <div class="mictop">
+        <span class="micdot" id="micDot"></span>
+        <span class="micstat" id="micStatus">جاهز</span>
+        <button class="micbtn" id="micEye" aria-label="إظهار الكل"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+        <button class="micbtn" id="micGear" aria-label="إعدادات سريعة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>
+        <span class="micwave" id="micWave"></span>
+      </div>
       <div class="heard" id="heard"></div>
       <button class="btn primary block" id="btnMic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg> <span id="micLabel">ابدأ التسميع بالصوت</span></button>
+      <div class="micnote" id="micNote" style="display:none"></div>
     </div>
 
     <div id="tapArea">
@@ -1635,6 +1658,7 @@ function startSession(b,c,from,to,repeat){
   const vsx=voiceStatus();
   if(!vsx.ok && vsx.code==='nosr') S.mode='tap';
   setNote(vsx.ok ? 'دوس «ابدأ التسميع بالصوت» واقرأ من حفظك، وهنعلم الكلمات واحدة واحدة.' : vsx.msg);
+  setStat('جاهز'); micWaveOn(false);
   $('btnMic').disabled = !vsx.ok;
   $('btnRepeat').textContent='تكرار: '+(S.repeat===1?'مرة واحدة':S.repeat+' مرات');
   refreshMarkBtns();
@@ -1688,6 +1712,8 @@ function updateProgress(){
 function applyMode(){
   const m=S.mode;
   $('micBar').classList.toggle('hidden', m!=='voice');
+  document.body.classList.toggle('barvis', m==='voice');
+  micBarSync(); setTimeout(micBarSync,60);
   const mn=$('modeNote'); if(mn) mn.classList.toggle('hidden', m==='voice');
   $('tapArea').classList.toggle('hidden', m==='type');
   $('typeArea').classList.toggle('hidden', m!=='type');
@@ -1704,6 +1730,7 @@ function markWrong(vi,wi){
   const w=S.verses[vi].words[wi];
   if(w.state===2) return;
   w.state=2;
+  setStat('راجع هذه','bad');
   scheduleCorrection(vi,wi);
 }
 function nextWord(){
@@ -1734,6 +1761,25 @@ function hintWord(){
 function revealAll(){
   S.flat.forEach(f=>{ const w=S.verses[f.vi].words[f.wi]; if(!w.state) w.state=2; });
   S.idx=S.flat.length; recount(); paintWords(); updateProgress(); finish();
+}
+/* الشريط السفلي: العين بتكشف الكل · الترس بيفتح إعدادات سريعة من غير ما تسيب التسميع */
+$('micEye').onclick=()=>{ if(typeof revealAll==='function') revealAll(); };
+$('micGear').onclick=()=>openQuickSet();
+function openQuickSet(){
+  let h='';
+  h+='<button class="shitem" data-qs="theme">'+IC.color+'<span class="lbl">الوضع الليلي: '+(st.theme==='night'?'مفتوح':'مقفول')+'</span></button>';
+  h+='<button class="shitem" data-qs="hint">'+IC.head+'<span class="lbl">التذكير الصوتي: '+(st.silentHint!==false?'مفتوح':'مقفول')+'</span></button>';
+  h+='<div class="swrow"><button class="swclear" data-qs="sz0">خط أصغر</button><button class="swclear" data-qs="sz1">خط أكبر</button></div>';
+  h+='<button class="shitem" data-qs="full">'+IC.taf+'<span class="lbl">الإعدادات الكاملة</span></button>';
+  sheetShow(h,'إعدادات سريعة');
+  $('shBody').onclick=(e)=>{
+    const b=e.target.closest('[data-qs]'); if(!b) return;
+    const q=b.dataset.qs;
+    if(q==='theme'){ toggleTheme(); openQuickSet(); }
+    else if(q==='hint'){ st.silentHint = (st.silentHint!==false)?false:true; save(); openQuickSet(); }
+    else if(q==='sz0'||q==='sz1'){ st.vs=Math.max(0,Math.min(2,(st.vs===undefined?1:st.vs)+(q==='sz0'?-1:1))); save(); applySize(); openQuickSet(); }
+    else if(q==='full'){ sheetHide(); go('set'); }
+  };
 }
 $('btnNext').onclick=nextWord;
 $('btnRec').onclick=recToggle;
@@ -1909,6 +1955,19 @@ function setNote(t){
   const a=$('micNote'); if(a) a.textContent=t;
   const b=$('modeNote'); if(b) b.textContent=t;
 }
+/* كلمة الحالة القصيرة في الشريط السفلي: جاهز · بسمعك… · أعدت هذه · راجع هذه · خلّصت الآية */
+function setStat(t,cls){
+  const s=$('micStatus'); if(!s) return;
+  s.textContent=t;
+  s.className='micstat'+(cls?' '+cls:'');
+}
+function micWaveOn(on){ const w=$('micWave'); if(w) w.classList.toggle('on',!!on); }
+/* ارتفاع الشريط بيتقاس ويتحفظ في --micbarh عشان المشغّل الصغير يقعد فوقه بالظبط */
+function micBarSync(){
+  const b=$('micBar'); if(!b) return;
+  const h=b.classList.contains('hidden')?0:Math.round(b.getBoundingClientRect().height||0);
+  document.documentElement.style.setProperty('--micbarh', h+'px');
+}
 /* ===== المايك: بنفتحه مرة واحدة في الجلسة وبنسيبه مفتوح ===== */
 let MICSTREAM=null, micOpening=null;
 function micOpen(){
@@ -1969,7 +2028,7 @@ function startRec(){
     rec.onend=()=>{ if(recOn && S && !S.ended){ try{ rec.start(); }catch(err){} } };
     rec.start();
     recOn=true; $('micDot').classList.add('on'); setMicLabel('وقف السماع');
-    setNote('بسمعك… اقرأ على مهلك.');
+    setNote('بسمعك… اقرأ على مهلك.'); setStat('بسمعك…','live'); micWaveOn(true);
     startSilenceWatch();
   }catch(err){ recOn=false; setNote('مش قادر أشغّل المايك. جرّب «الكلمة الجاية».'); }
 }
@@ -1978,6 +2037,7 @@ function stopVoice(){
   if(rec){ try{ rec.onend=null; rec.stop(); }catch(e){} rec=null; }
   const d=$('micDot'); if(d) d.classList.remove('on');
   setMicLabel('ابدأ التسميع بالصوت');
+  setStat('جاهز'); micWaveOn(false);
   // الستريم بيفضل مفتوح — بنقفله بس لما الجلسة تخلص
 }
 function lev1(a,b){
@@ -2022,7 +2082,8 @@ function processHeard(list){
   hintArmed=true;
   if(typeof sHintWord!=='undefined' && sHintWord){ sHintWord=''; if(recOn) setNote('بسمعك… اقرأ على مهلك.'); }
   const LOOK=4;
-  let k=0, noise=0;
+  let k=0, noise=0, anyWrong=false;
+  const vi0 = S.idx<S.flat.length ? S.flat[S.idx].vi : -1;
   while(k<heard.length && S.idx<S.flat.length){
     const hw=heard[k];
     let found=-1;
@@ -2032,7 +2093,7 @@ function processHeard(list){
     }
     if(found>=0){
       for(let d=0; d<found && S.idx<S.flat.length; d++){
-        const f=S.flat[S.idx]; markWrong(f.vi,f.wi); S.idx++;
+        const f=S.flat[S.idx]; markWrong(f.vi,f.wi); S.idx++; anyWrong=true;
       }
       if(S.idx<S.flat.length){
         const f=S.flat[S.idx]; S.verses[f.vi].words[f.wi].state=1; S.idx++;
@@ -2041,12 +2102,16 @@ function processHeard(list){
     } else {
       k++; noise++;
       if(noise>=4 && S.idx<S.flat.length){
-        const f=S.flat[S.idx]; markWrong(f.vi,f.wi); S.idx++; noise=0;
+        const f=S.flat[S.idx]; markWrong(f.vi,f.wi); S.idx++; noise=0; anyWrong=true;
       }
     }
   }
   $('heard').textContent=heardWords.slice(-10).join(' ');
-  heardPaint();
+  heardPaint(); micBarSync();
+  const vi1 = S.idx<S.flat.length ? S.flat[S.idx].vi : -1;
+  if(vi1>vi0) setStat('خلّصت الآية','ok');
+  else if(anyWrong) setStat('راجع هذه','bad');
+  else setStat('أعدت هذه','ok');
   if(S.idx>=S.flat.length){ stopVoice(); finish(); }
 }
 /* ===== تذكير صوتي بعد سكوت ثانيتين (في التسميع بالصوت بس) ===== */

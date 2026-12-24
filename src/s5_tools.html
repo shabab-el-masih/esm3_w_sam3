@@ -1,0 +1,712 @@
+/* ===== صورة المشاركة (نفس إسطمبة برنامج شباب المسيح) ===== */
+const PW=1080, PH=1080, PCX=540;
+const P_GOLD='#f2c94c', P_GOLDD='#c99a1e', P_CREAM='#f4f2f0';
+const P_F='"Tahoma","Segoe UI",Arial,sans-serif';
+let PIM={ch:null,gr:null};
+/* خلفية بوستر المشاركة (صورة شباب المسيح بالبلور) — تحط هنا كـ data URL */
+let P_BG='data:image/webp;base64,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';
+function pLoad(){
+  return new Promise(res=>{
+    if(P_BG && !PIM.bg){ const bg=new Image(); bg.onload=()=>{PIM.bg=bg;}; bg.onerror=()=>{}; bg.src=P_BG; }
+    const imgs=[...document.querySelectorAll('header .hlogo img')];
+    let n=0;
+    const done=()=>{ if(++n>=imgs.length) res(); };
+    imgs.forEach((el,idx)=>{
+      const im=new Image();
+      im.onload=()=>{ if(idx===0)PIM.ch=im; else PIM.gr=im; done(); };
+      im.onerror=()=>{ done(); };
+      im.src=el.src;
+    });
+    if(!imgs.length) res();
+  });
+}
+function prr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function pwrap(c,t,mw){ const ws=String(t||'').split(/\s+/); const ls=[]; let l='';
+  for(const w of ws){ const x=l?l+' '+w:w; if(c.measureText(x).width>mw&&l){ ls.push(l); l=w; } else l=x; }
+  if(l) ls.push(l); return ls; }
+function pplate(c,img,x,y,sz,r){
+  if(!img) return;
+  c.save(); prr(c,x,y,sz,sz,r); c.clip();
+  const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+  const sc=Math.max(sz/iw, sz/ih), dw=iw*sc, dh=ih*sc;
+  c.drawImage(img, x+(sz-dw)/2, y+(sz-dh)/2, dw, dh);
+  c.restore();
+  c.strokeStyle='rgba(242,201,76,.40)'; c.lineWidth=2; prr(c,x,y,sz,sz,r); c.stroke();
+}
+function arNum(n){ return String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]); }
+function pBgImg(){ return PIM.bg || null; }
+function buildShareCanvas(b,c,from,to,stats){
+  const HH=PH, cv=document.createElement('canvas'); cv.width=PW; cv.height=HH;
+  const x=cv.getContext('2d');
+  /* خلفية: صورة شباب المسيح بالبلور لو موجودة، وإلا تدرّج */
+  const bgi=pBgImg();
+  if(bgi){
+    x.save(); x.filter='blur(6px)';
+    const iw=bgi.naturalWidth||bgi.width, ih=bgi.naturalHeight||bgi.height;
+    const sc=Math.max(PW/iw,HH/ih), dw=iw*sc, dh=ih*sc;
+    x.drawImage(bgi,(PW-dw)/2,(HH-dh)/2,dw,dh); x.restore();
+    const ov=x.createLinearGradient(0,0,0,HH);
+    ov.addColorStop(0,'rgba(11,31,77,.72)'); ov.addColorStop(.45,'rgba(11,31,77,.55)'); ov.addColorStop(1,'rgba(11,31,77,.86)');
+    x.fillStyle=ov; x.fillRect(0,0,PW,HH);
+  }else{
+    const g=x.createLinearGradient(0,0,PW,HH);
+    g.addColorStop(0,'#0b1f4d'); g.addColorStop(.5,'#14327a'); g.addColorStop(1,'#0b1f4d');
+    x.fillStyle=g; x.fillRect(0,0,PW,HH);
+    const rg=x.createRadialGradient(PCX,HH*0.42,30,PCX,HH*0.42,PW*0.72);
+    rg.addColorStop(0,'rgba(255,208,132,.18)'); rg.addColorStop(1,'rgba(255,208,132,0)');
+    x.fillStyle=rg; x.fillRect(0,0,PW,HH);
+  }
+  /* الإطار */
+  x.strokeStyle='rgba(242,201,76,.34)'; x.lineWidth=2; prr(x,34,34,PW-68,HH-68,40); x.stroke();
+  /* اللوجوهين: الكنيسة يمين · الاجتماع شمال */
+  const PS=200, PY=46, RAD=34;
+  pplate(x,PIM.ch,PW-56-PS,PY,PS,RAD);
+  pplate(x,PIM.gr,56,PY,PS,RAD);
+  /* العنوان */
+  x.textAlign='center'; x.direction='rtl';
+  let tf=44; x.font='800 '+tf+'px '+P_F;
+  while(x.measureText('اسمع وسمّع الكتاب المقدس').width>520 && tf>28){ tf--; x.font='800 '+tf+'px '+P_F; }
+  x.fillStyle=P_GOLD; x.fillText('اسمع وسمّع الكتاب المقدس', PCX, PY+70);
+  x.fillStyle='#ffe9a8'; x.font='700 25px '+P_F;
+  x.fillText('شهادة تسميع', PCX, PY+108);
+  x.strokeStyle=P_GOLD; x.lineWidth=3; x.beginPath();
+  x.moveTo(PCX-180, PY+PS+26); x.lineTo(PCX+180, PY+PS+26); x.stroke();
+  /* الجسم */
+  const hasStats=!!(stats && typeof stats.pct==='number');
+  const BODYTOP=PY+PS+62, BODYBOT=hasStats?(HH-360):(HH-170), MW=800;
+  const text=BOOKS[b].chapters[c-1].slice(from-1,to).join(' ');
+  const refTxt=refRange(b,c,from,to);
+  const blocks=[{t:'verse',s:text,fs:44},{t:'ref',s:refTxt,fs:30}];
+  function meas(k){
+    const out=[]; let tot=0;
+    for(const bl of blocks){
+      const fs=Math.round(bl.fs*k), lh=Math.round(fs*1.6);
+      x.font=(bl.t==='verse'?'800 ':'700 ')+fs+'px '+P_F;
+      const lines=(bl.t==='verse')?pwrap(x,bl.s,MW):[bl.s];
+      out.push({b:bl,fs:fs,lh:lh,lines:lines,h:lines.length*lh});
+      tot+=lines.length*lh;
+    }
+    return {it:out,tot:tot};
+  }
+  let k=1.05, M=meas(k);
+  while(M.tot>(BODYBOT-BODYTOP) && k>0.55){ k-=0.03; M=meas(k); }
+  let guard=0;
+  while(k<1.7 && guard++<40){ const k3=k+0.04, M3=meas(k3); if(M3.tot>(BODYBOT-BODYTOP)) break; k=k3; M=M3; }
+  let gap=(BODYBOT-BODYTOP-M.tot)/Math.max(1,M.it.length-1); if(gap>34) gap=34;
+  let y=BODYTOP+Math.max(0,(BODYBOT-BODYTOP-M.tot-gap*(Math.max(1,M.it.length-1)))/2);
+  for(const it of M.it){
+    x.textAlign='center'; x.direction='rtl';
+    if(it.b.t==='verse'){ x.fillStyle='#ffd24d'; x.font='800 '+it.fs+'px '+P_F; }
+    else { x.fillStyle=P_GOLD; x.font='700 '+it.fs+'px '+P_F; }
+    for(let j=0;j<it.lines.length;j++) x.fillText(it.lines[j], PCX, y+it.fs*0.95+j*it.lh);
+    y+=it.h+gap;
+  }
+  /* شهادة: نسبة التسميع + الكلمات الغلط */
+  if(hasStats){
+    const BY=HH-330, BH=170, BW=760, BX=PCX-BW/2;
+    x.save();
+    x.fillStyle='rgba(11,31,77,.55)'; prr(x,BX,BY,BW,BH,28); x.fill();
+    x.strokeStyle='rgba(242,201,76,.55)'; x.lineWidth=2; prr(x,BX,BY,BW,BH,28); x.stroke();
+    x.restore();
+    const midX=PCX;
+    x.strokeStyle='rgba(242,201,76,.35)'; x.lineWidth=2; x.beginPath();
+    x.moveTo(midX,BY+26); x.lineTo(midX,BY+BH-26); x.stroke();
+    const rightC=midX+BW/4, leftC=midX-BW/4;
+    x.textAlign='center'; x.direction='rtl';
+    x.fillStyle=P_GOLD; x.font='800 62px '+P_F;
+    x.fillText(arNum(stats.pct)+'٪', rightC, BY+86);
+    x.fillStyle='#ffe9a8'; x.font='700 24px '+P_F;
+    x.fillText('نسبة التسميع', rightC, BY+126);
+    x.fillStyle=P_GOLD; x.font='800 62px '+P_F;
+    x.fillText(arNum(stats.wrong|0), leftC, BY+86);
+    x.fillStyle='#ffe9a8'; x.font='700 24px '+P_F;
+    const wl=stats.wrong===0?'من غير ولا غلطة':(stats.wrong===1?'كلمة غلط':(stats.wrong===2?'كلمتين غلط':'كلمات غلط'));
+    x.fillText(wl, leftC, BY+126);
+  }
+  /* الفوتر */
+  x.textAlign='center'; x.direction='rtl';
+  x.fillStyle='#ffe9a8'; x.font='800 26px '+P_F;
+  x.fillText('† صلوا من أجل الخدمة ومن أجلي †', PCX, HH-132);
+  x.fillStyle='rgba(244,242,240,.72)'; x.font='700 21px '+P_F;
+  x.fillText('الكتاب المقدس — موقع الأنبا تكلا هيمانوت', PCX, HH-92);
+  x.fillStyle='rgba(244,242,240,.55)'; x.font='700 19px '+P_F;
+  x.fillText('اسمع وسمّع الكتاب المقدس · برنامج شباب المسيح', PCX, HH-58);
+  return cv;
+}
+function shareImage(b,c,from,to,stats){
+  pLoad().then(()=>{
+    const cv=buildShareCanvas(b,c,from,to,stats);
+    cv.toBlob(blob=>{
+      if(!blob) return;
+      const file=new File([blob],'اسمع-وسمّع-الكتاب-المقدس.png',{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:'اسمع وسمّع الكتاب المقدس'}).catch(()=>{});
+      } else {
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='verse-'+c+'-'+from+'.png';
+        a.click();
+      }
+    },'image/png');
+  });
+}
+$('btnShare').onclick=()=>{ if(S){ const tot=(S.correct||0)+(S.wrong||0); const pct=tot?Math.round((S.correct||0)*100/tot):100; shareImage(S.b,S.c,S.from,S.to,{pct:pct,wrong:S.wrong||0}); } };
+function shareText(b,c,v){
+  const txt=BOOKS[b].chapters[c-1][v-1]+'\n— '+ref(b,c,v)+'\n(اسمع وسمّع الكتاب المقدس)';
+  if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
+  if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(()=>{
+    $('shBody').insertAdjacentHTML('afterbegin','<p class="small muted center" style="margin:4px 0">اتنسخ النص.</p>');
+  }).catch(()=>{}); return;
+  }
+  prompt('انسخ النص:', txt);
+}
+
+/* ===== آيات ليها نفس المعنى ===== */
+/* آيات ليها نفس المعنى: بنقارن عبارات (٣ كلمات ورا بعض) مش كلمات مفردة،
+   عشان النتيجة تبقى آية فيها نفس العبارة مش أي آية فيها كلمة مشتركة */
+function shingles(txt){
+  const w=String(txt||'').split(/\s+/).map(norm).filter(x=>x && x.length>1);
+  const out=[];
+  for(let i=0;i+2<w.length;i++) out.push(w[i]+' '+w[i+1]+' '+w[i+2]);
+  return out;
+}
+let SIMIDX=null, SIMIDX2=null;
+function buildSimIndex(){
+  SIMIDX={}; SIMIDX2={};
+  BOOKS.forEach((bk,bi)=>bk.chapters.forEach((ch,ci)=>ch.forEach((txt,vi)=>{
+    const k=bi+'|'+(ci+1)+'|'+(vi+1);
+    shingles(txt).forEach(sh=>{ (SIMIDX[sh]=SIMIDX[sh]||[]).push(k); });
+    const w=String(txt||'').split(/\s+/).map(norm).filter(x=>x && x.length>1);
+    for(let i=0;i+1<w.length;i++){ const bg=w[i]+' '+w[i+1]; (SIMIDX2[bg]=SIMIDX2[bg]||[]).push(k); }
+  })));
+}
+function similarTo(b,c,v,limit){
+  if(!SIMIDX) buildSimIndex();
+  const txt=BOOKS[b].chapters[c-1][v-1]||'';
+  const mine=shingles(txt);
+  if(!mine.length) return [];
+  const me=b+'|'+c+'|'+v;
+  const score={};
+  mine.forEach(sh=>{
+    const arr=SIMIDX[sh]||[];
+    if(arr.length>40) return;          // عبارة شائعة جدًا — مش دليل تشابه
+    arr.forEach(k=>{ score[k]=(score[k]||0)+1; });
+  });
+  let out=Object.keys(score).filter(k=>k!==me).map(k=>({k:k,s:score[k]}))
+    .filter(x=>x.s>=1).sort((x,y)=>y.s-x.s).slice(0,limit||6);
+  if(out.length) return out;
+  // مفيش عبارة ٣ كلمات مشتركة: بنجرّب عبارتين ورا بعض (٢ كلمة) بشرط يتشاركوا ٢ على الأقل
+  const pair={};
+  const words=String(txt||'').split(/\s+/).map(norm).filter(x=>x && x.length>1);
+  const bigr=[];
+  for(let i=0;i+1<words.length;i++) bigr.push(words[i]+' '+words[i+1]);
+  bigr.forEach(bg=>{
+    const arr=(SIMIDX2[bg]||[]);
+    if(arr.length>25) return;
+    arr.forEach(k=>{ pair[k]=(pair[k]||0)+1; });
+  });
+  out=Object.keys(pair).filter(k=>k!==me).map(k=>({k:k,s:pair[k]}))
+    .filter(x=>x.s>=2).sort((x,y)=>y.s-x.s).slice(0,limit||6);
+  return out;
+}
+function openSimilar(b,c,v){
+  const items=similarTo(b,c,v,6);
+  let html='<p class="small muted center" style="margin:2px 0 6px">آيات قريبة من '+ref(b,c,v)+'</p>';
+  if(!items.length) html+='<p class="small muted center">مفيش آيات ليها نفس المعنى واضحة.</p>';
+  html+=items.map((it,i)=>{
+    const [bb,cc,vv]=it.k.split('|').map(Number);
+    return '<div class="simitem" data-sim="'+bb+'|'+cc+'|'+vv+'"><b class="small">'+ref(bb,cc,vv)+'</b><div class="small muted">'+esc((BOOKS[bb].chapters[cc-1][vv-1]||'').slice(0,170))+'</div></div>';
+  }).join('');
+  sheetShow(html, ref(b,c,v)+' · آيات ليها نفس المعنى');
+  $('shBody').onclick=(e)=>{
+    const it=e.target.closest('[data-sim]'); if(!it) return;
+    const [bb,cc,vv]=it.dataset.sim.split('|').map(Number);
+    sheetHide(); openRead(bb,cc,vv,vv);
+  };
+}
+
+/* ===== الاستماع آية بآية ===== */
+let L={b:null,c:null,idx:1,playing:false,el:null,raf:0};
+function openListen(b,c,startV){
+  stopCorr(); miniReset();          // مفيش تصحيح ولا عنوان قديم معلّق في الشريط
+  L={b:b,c:c,idx:startV||1,playing:false,el:null,raf:0};
+  $('listenRef').textContent=ref(b,c)+' — بصوت د. عادل نصحي';
+  const box=$('listenVerses'); box.innerHTML='';
+  BOOKS[b].chapters[c-1].forEach((txt,i)=>{
+    const d=document.createElement('div');
+    d.className='verse'; d.id='lv-'+i; d.dataset.k=keyOf(b,c,i+1);
+    d.innerHTML='<span class="vnum">'+(i+1)+'</span><span class="lvtext">'+esc(txt)+'</span>';
+    d.onclick=()=>openSheet(b,c,i+1);
+    box.appendChild(d);
+  });
+  $('btnListenPlay').textContent='▶ تشغيل';
+  go('listen');
+  repaintColors();
+  highlightListen(L.idx);
+  if(startV && startV>1) listenPlayFrom(startV);
+}
+function highlightListen(v){
+  document.querySelectorAll('#listenVerses .verse').forEach(el=>{ el.style.outline=''; });
+  const el=$('lv-'+(v-1));
+  if(el){ el.style.outline='2px solid var(--goldD)'; }
+}
+function listenPlayFrom(v){
+  const t=verseTime(L.b,L.c,v);
+  stopAllAudio(); stopCorr();
+  if(!L.el){ L.el=new Audio(); L.el.preload='auto'; L.el.src=audioSrc(L.b,L.c); }
+  const msg=$('listenMsg');
+  L.el.onerror=()=>{ if(msg) msg.textContent='مش قادر أحمّل الصوت — اتأكد من النت وجرّب تاني.'; };
+  if(msg) msg.textContent='بسمّعك '+ref(L.b,L.c,v)+' — بصوت د. عادل نصحي.';
+  try{ L.el.pause(); }catch(e){}
+  const start=(t&&t[0])?t[0]:0;
+  seekReady(L.el, start, ()=>{ L.el.play().catch(()=>{}); });
+  miniBind(L.el, ref(L.b,L.c,v), {type:'listen',b:L.b,c:L.c,v:v});
+  L.idx=v; L.playing=true; $('btnListenPlay').textContent='⏸ وقف';
+  highlightListen(v);
+  cancelAnimationFrame(L.raf);
+  const tick=()=>{
+    if(!L.playing) return;
+    const cur=L.el.currentTime;
+    const tim=TIM[L.b]&&TIM[L.b][L.c];
+    if(tim){
+      let found=L.idx;
+      Object.keys(tim).forEach(k=>{ const s=tim[k][0],e=tim[k][1]; if(cur>=s && cur<e) found=+k; });
+      if(found!==L.idx){ L.idx=found; highlightListen(found); }
+      const total=Object.keys(tim).length;
+      $('listenBar').style.width=Math.min(100,Math.round(found/total*100))+'%';
+    }
+    if(L.el.ended){ L.playing=false; $('btnListenPlay').textContent='▶ تشغيل'; return; }
+    L.raf=requestAnimationFrame(tick);
+  };
+  L.raf=requestAnimationFrame(tick);
+}
+$('btnListenPlay').onclick=()=>{
+  if(!L.el){ listenPlayFrom(L.idx); return; }
+  if(L.playing){ L.el.pause(); L.playing=false; $('btnListenPlay').textContent='▶ تشغيل'; }
+  else { L.el.play().catch(()=>{}); L.playing=true; $('btnListenPlay').textContent='⏸ وقف'; }
+};
+$('btnListenNext').onclick=()=>{ const n=Math.min(BOOKS[L.b].chapters[L.c-1].length,L.idx+1); listenPlayFrom(n); };
+$('btnListenPrev').onclick=()=>{ const n=Math.max(1,L.idx-1); listenPlayFrom(n); };
+$('btnListenBack').onclick=()=>{ if(L.el){ L.el.pause(); } L.playing=false; go('pick'); };
+
+/* ===== تكرار مجموعة آيات ===== */
+let RP={b:0,c:1,from:1,to:1,count:3,done:0,el:null,raf:0,playing:false};
+function openRepeat(b,c,v){
+  const ch=BOOKS[b].chapters[c-1];
+  RP.b=b; RP.c=c; RP.from=v; RP.to=Math.min(v+2,ch.length); RP.count=3; RP.done=0; RP.playing=false;
+  let html='<p class="small muted center" style="margin:2px 0 8px">'+ref(b,c)+' · بصوت د. عادل نصحي</p>';
+  html+='<div class="reprow"><span class="small muted">من آية</span><select class="pill" id="rpFrom"></select>'+
+        '<span class="small muted">لآية</span><select class="pill" id="rpTo"></select></div>';
+  html+='<div class="reprow" id="rpCounts">'+
+        [2,3,5,10].map(n=>'<button class="pill'+(n===3?' on':'')+'" data-n="'+n+'">'+n+' مرات</button>').join('')+
+        '<button class="pill" data-n="0">مخصص</button></div>';
+  html+='<div id="repBar"><i></i></div>';
+  html+='<p class="small center" id="rpState" style="margin:0 0 8px;color:var(--muted)">جاهز للتكرار</p>';
+  html+='<div class="row"><button class="btn gold" id="rpPlay">▶ ابدأ التكرار</button><button class="btn" id="rpStop">⏹ وقف</button></div>';
+  sheetShow(html, ref(b,c,v)+' · تكرار');
+  const f=$('rpFrom'), t=$('rpTo');
+  ch.forEach((_,i)=>{
+    f.insertAdjacentHTML('beforeend','<option value="'+(i+1)+'">'+(i+1)+'</option>');
+    t.insertAdjacentHTML('beforeend','<option value="'+(i+1)+'">'+(i+1)+'</option>');
+  });
+  f.value=String(RP.from); t.value=String(RP.to);
+  f.onchange=()=>{ RP.from=+f.value; if(RP.to<RP.from){ RP.to=RP.from; t.value=String(RP.to); } };
+  t.onchange=()=>{ RP.to=+t.value; if(RP.to<RP.from){ RP.from=RP.to; f.value=String(RP.from); } };
+  $('rpCounts').onclick=(e)=>{
+    const b2=e.target.closest('[data-n]'); if(!b2) return;
+    let n=+b2.dataset.n;
+    if(n===0){ const v2=parseInt(prompt('كام مرة؟','7'),10); if(!(v2>0)) return; n=v2; }
+    RP.count=n;
+    $('rpCounts').querySelectorAll('.pill').forEach(p=>p.classList.toggle('on', p===b2));
+    $('rpState').textContent='هيتكرر '+n+' مرات';
+  };
+  $('rpPlay').onclick=startRepeat;
+  $('rpStop').onclick=stopRepeat;
+}
+function startRepeat(){
+  stopRepeat();
+  const ch=BOOKS[RP.b].chapters[RP.c-1];
+  const t1=verseTime(RP.b,RP.c,RP.from), t2=verseTime(RP.b,RP.c,RP.to);
+  RP.done=0;
+  const st2=$('rpState');
+  if(!t1 || !t2){
+    if(st2) st2.textContent='مفيش توقيتات للآيات دي — هسمّعك الإصحاح كامل مرة واحدة.';
+    mountPlayerInline();
+    return;
+  }
+  stopAllAudio();
+  const el=new Audio(); el.preload='auto'; el.src=audioSrc(RP.b,RP.c);
+  RP.el=el; RP.playing=true;
+  const start=t1[0];
+  let end=t2[1];
+  el.addEventListener('loadedmetadata', ()=>{ if(isFinite(el.duration) && el.duration>0) end=Math.min(end, Math.max(start+0.5, el.duration-0.05)); });
+  el.onerror=()=>{ const m=$('rpState'); if(m) m.textContent='مش قادر أحمّل الصوت — اتأكد من النت وجرّب تاني.'; RP.playing=false; };
+  let guard=0;
+  el.ontimeupdate=()=>{
+    if(!RP.playing) return;
+    if(el.currentTime>=end-0.03){
+      RP.done++;
+      const bar=$('repBar');
+      if(bar) bar.querySelector('i').style.width=Math.round(RP.done/RP.count*100)+'%';
+      if(RP.done>=RP.count){
+        RP.playing=false; el.pause();
+        if(st2) st2.textContent='خلصت '+RP.count+' مرات ✓';
+        return;
+      }
+      if(st2) st2.textContent='مرة '+(RP.done+1)+' من '+RP.count;
+      try{ el.currentTime=start; }catch(e){}
+      el.play().catch(()=>{});
+    }
+  };
+  const seek=()=>{ try{ el.currentTime=start; }catch(e){} el.play().catch(()=>{}); miniBind(el, 'تكرار '+refRange(RP.b,RP.c,RP.from,RP.to), {type:'repeat',b:RP.b,c:RP.c,v:RP.from,from:RP.from,to:RP.to}); };
+  if(el.readyState>=1) seek(); else el.onloadedmetadata=seek;
+  if(st2) st2.textContent='مرة 1 من '+RP.count;
+}
+function mountPlayerInline(){
+  const box=document.createElement('div');
+  box.innerHTML='<div class="audiobar"><div class="cap">'+ref(RP.b,RP.c)+' · محتاج نت</div><audio controls autoplay src="'+audioSrc(RP.b,RP.c)+'"></audio></div>';
+  $('shBody').appendChild(box);
+}
+function stopRepeat(){
+  const was=RP.playing;
+  RP.playing=false;
+  if(RP.el){ try{ RP.el.pause(); }catch(e){} RP.el=null; }
+  const st2=$('rpState');
+  if(st2 && was) st2.textContent='اتوقف — دوس «ابدأ التكرار» لو عايز تكمّل';
+}
+
+/* ===== التفسير ===== */
+let TAF=null, TAFBUSY=false, TAFERR=null;
+async function ensureTaf(){
+  if(TAF) return TAF;
+  if(TAFERR) throw new Error(TAFERR);
+  if(TAFBUSY){ while(TAFBUSY) await new Promise(r=>setTimeout(r,40)); if(TAF) return TAF; throw new Error(TAFERR||'fail'); }
+  TAFBUSY=true;
+  try{
+    const b64=($('tafData').textContent||'').trim();
+    if(!b64) throw new Error('empty');
+    const bin=Uint8Array.from(atob(b64), ch=>ch.charCodeAt(0));
+    if(typeof DecompressionStream==='undefined') throw new Error('old');
+    const stream=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+    TAF=JSON.parse(await new Response(stream).text());
+    return TAF;
+  }catch(e){ TAFERR=(e&&e.message)||'fail'; throw e; }
+  finally{ TAFBUSY=false; }
+}
+function tafFor(b,c,v){
+  const key=b+'|'+c;
+  const ent=TAF&&TAF[key];
+  if(!ent) return null;
+  const secs=ent.s||[];
+  if(!secs.length) return null;
+  // كل قسم في المصدر «نهايته» هي رقم آخر آية فيه، فالبداية = آخر القسم اللي قبله + 1
+  let idx=0;
+  for(let i=0;i<secs.length;i++){ if(secs[i][0]>=v){ idx=i; break; } idx=i; }
+  const sec=secs[idx];
+  const prev=idx>0?(secs[idx-1][0]||0):0;
+  const from=Math.max(1, prev+1);
+  const to=sec[0]||0;
+  return {text:sec[1], from:from, to:(to>0?to:null), whole:!ent.a, idx:idx, secs:secs};
+}
+/* إصحاحات التفسير فيها عناوين بس (مفيش شرح) — بنخفي زرار التفسير فيها */
+const TAF_NONE=new Set(["0|107", "1|2", "1|4", "1|13", "1|14", "1|17", "1|21", "1|22", "1|26", "1|27", "2|3", "2|4", "2|6", "2|9", "2|10", "2|13", "2|15", "2|16", "3|1", "3|2", "3|23", "3|24", "4|6", "4|18", "4|19"]);
+function tafHas(b,c){ return true; } /* البيانات فيها تفسير لكل الإصحاحات — الزرار بيظهر دايمًا */
+const TAF_CUT=/(←\s*تفاسير|الكتاب المقدس المسموع|قسم تفاسير العهد القديم|الكتاب المقدس \(\+|تقصير الرابط|^Copied$|tak\.la\/|https?:\/\/|^\(اقرأ إصحاح)/;
+const TAF_SKIP=/(^موقع الأنبا تكلاهيمانوت:)/;
+const TAF_FOOT=/(الحواشي والمراجع|^المراجع\s*:|^المصادر\s*:)/;
+function tafHtml(txt){
+  const out=[];
+  for(const raw of txt.split(/\n+/)){
+    const l=raw.trim();
+    if(!l) continue;
+    if(TAF_CUT.test(l)) break;
+    if(TAF_FOOT.test(l)) break;      // بلوك الحواشي والمراجع: بنقطعه كله من أوله
+    if(TAF_SKIP.test(l)) continue;
+    const lat=(l.match(/[A-Za-z]/g)||[]).length, ar=(l.match(/[\u0600-\u06FF]/g)||[]).length;
+    if(lat>3 && lat>=ar) continue;
+    if(l.startsWith('#')) { out.push('<h4>'+esc(l.replace(/^#+\s*/,''))+'</h4>'); continue; }
+    const vm=l.match(/^آية\s*\((\d+)/);
+    if(vm){
+      const rest=l.replace(/^آية\s*\(\d+\)\s*:?\s*/,'');
+      out.push('<p>'+'<span class="taflink" data-v="'+vm[1]+'">آية ('+vm[1]+')</span>'+esc(rest?' : '+rest:'')+'</p>');
+      continue;
+    }
+    out.push('<p>'+esc(l)+'</p>');
+  }
+  return out.join('');
+}
+function tafRangeLabel(b,c,t){
+  if(!t.to) return ref(b,c);                    // قسم بيغطي الإصحاح كله
+  return refRange(b,c,t.from,t.to);
+}
+async function openTafsir(b,c,v){
+  sheetShow('<p class="small muted center" style="padding:14px 0">بجهّز التفسير…</p>', ref(b,c,v)+' · تفسير');
+  try{
+    await ensureTaf();
+  }catch(e){
+    sheetShow('<p class="small center" style="padding:14px 0;color:var(--muted)">التفسير محتاج متصفح أحدث (Chrome حديث). باقي البرنامج شغال عادي.</p>', ref(b,c,v)+' · تفسير');
+    return;
+  }
+  const t=tafFor(b,c,v);
+  if(!t){
+    sheetShow('<p class="small center" style="padding:14px 0;color:var(--muted)">مفيش تفسير متاح للآية دي.</p>', ref(b,c,v)+' · تفسير');
+    return;
+  }
+  const head = t.whole
+    ? '<p class="small muted center" style="margin:0 0 8px">تفسير الإصحاح كامل — '+ref(b,c)+'</p>'
+    : '<p class="small muted center" style="margin:0 0 8px">تفسير '+tafRangeLabel(b,c,t)+'</p>';
+  let html=head+'<div class="tafbody">'+tafHtml(t.text)+'</div>';
+  html+='<div class="tafnav">';
+  if(!t.whole){
+    if(t.idx>0) html+='<button class="btn" data-tafsec="'+(t.idx-1)+'">◀ القسم السابق</button>';
+    if(t.idx<t.secs.length-1) html+='<button class="btn" data-tafsec="'+(t.idx+1)+'">القسم الجاي ▶</button>';
+  }
+  html+='<button class="btn ghost" data-tafsec="-1">رجوع للقايمة</button></div>';
+  html+='<p class="tafsrc">التفسير: القمص تادرس يعقوب ملطي — من تفسير وتأملات الآباء الأولين<br>المصدر: موقع الأنبا تكلا هيمانوت (st-takla.org)</p>';
+  sheetShow(html, t.whole ? (ref(b,c)+' · تفسير') : (tafRangeLabel(b,c,t)+' · تفسير'));
+  $('shBody').onclick=(e)=>{
+    const vlink=e.target.closest('.taflink');
+    if(vlink){ const vv=+vlink.dataset.v; if(vv){ sheetHide(); openRead(b,c,vv,vv); } return; }
+    const btn=e.target.closest('[data-tafsec]'); if(!btn) return;
+    const i=+btn.dataset.tafsec;
+    if(i<0){ openSheet(b,c,v); return; }
+    const sec=t.secs[i]; if(!sec) return;
+    const nx=t.secs[i+1];
+    const secEnd=nx? nx[0]-1 : BOOKS[b].chapters[c-1].length;
+    const secFrom=sec[0]||1;
+    const h='<p class="small muted center" style="margin:0 0 8px">تفسير '+ref(b,c,secFrom)+(secEnd>secFrom?'-'+secEnd:'')+'</p>';
+    let h2=h+'<div class="tafbody">'+tafHtml(sec[1])+'</div><div class="tafnav">';
+    if(i>0) h2+='<button class="btn" data-tafsec="'+(i-1)+'">◀ القسم السابق</button>';
+    if(i<t.secs.length-1) h2+='<button class="btn" data-tafsec="'+(i+1)+'">القسم الجاي ▶</button>';
+    h2+='<button class="btn ghost" data-tafsec="-1">رجوع للقايمة</button></div>';
+    h2+='<p class="tafsrc">التفسير: القمص تادرس يعقوب ملطي — من تفسير وتأملات الآباء الأولين<br>المصدر: موقع الأنبا تكلا هيمانوت (st-takla.org)</p>';
+    sheetShow(h2, ref(b,c,secFrom)+(secEnd>secFrom?'-'+secEnd:'')+' · تفسير');
+  };
+}
+
+/* ===== المراجعة ===== */
+function renderReview(){
+  const list=$('reviewList'); list.innerHTML='';
+  const all=Object.keys(st.review).map(k=>{
+    const [b,c,v]=k.split('|').map(Number);
+    return {b:b,c:c,v:v,n:st.review[k].n};
+  }).sort((x,y)=>y.n-x.n);
+  const items=all.slice(0,50);
+  const cnt=$('reviewCount');
+  if(cnt) cnt.textContent = all.length ? (ayahCount(all.length)+' محتاجة مراجعة'+(all.length>items.length?' — بنعرض أول '+items.length:'')) : '';
+  const cb=$('btnClearReview');
+  if(cb) cb.classList.toggle('hidden', !all.length);
+  $('reviewEmpty').classList.toggle('hidden', all.length>0);
+  items.forEach(it=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+ref(it.b,it.c,it.v)+'</span><span class="tag bad">'+(it.n===1?'مرة واحدة':it.n+' مرات')+'</span>';
+    li.style.cursor='pointer';
+    li.onclick=()=>startSession(it.b,it.c,it.v,it.v);
+    list.appendChild(li);
+  });
+}
+
+$('btnClearReview').onclick=()=>{
+  if(!confirm('هتمسح كل قايمة المراجعة؟')) return;
+  st.review={}; save(); renderReview(); renderHome();
+};
+
+/* ===== المفضلة ===== */
+function renderMarks(){
+  const list=$('marksList'); list.innerHTML='';
+  const keys=Object.keys(st.marks);
+  $('marksEmpty').classList.toggle('hidden', keys.length>0);
+  keys.forEach(k=>{
+    const [b,c,v]=k.split('|').map(Number);
+    const m=st.marks[k];
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+ref(b,c,v)+(m.note?'<br><span class="small muted">'+esc(m.note)+'</span>':'')+'</span>'+
+                 '<span class="acts"><button class="pill" data-a="note" aria-label="تعديل الملاحظة">✎</button>'+
+                 (m.note?'<button class="pill" data-a="delnote" aria-label="مسح الملاحظة">✕</button>':'')+
+                 '<button class="pill" data-a="go">فتح</button></span>';
+    li.querySelector('[data-a="go"]').onclick=()=>openRead(b,c,v,v);
+    li.querySelector('[data-a="note"]').onclick=()=>{
+      const t=prompt('ملاحظتك على '+ref(b,c,v), m.note||'');
+      if(t!==null){ m.note=t.trim(); if(!m.note && !m.ts) delete st.marks[k]; save(); renderMarks(); }
+    };
+    const dn=li.querySelector('[data-a="delnote"]');
+    if(dn) dn.onclick=()=>{
+      if(!confirm('تمسح الملاحظة على '+ref(b,c,v)+'؟')) return;
+      m.note=''; if(!m.ts) delete st.marks[k]; save(); renderMarks();
+    };
+    list.appendChild(li);
+  });
+}
+
+/* ===== الإحصائيات ===== */
+function renderStats(){
+  $('stPts').textContent=st.pts;
+  $('stStreak').textContent=st.streak;
+  $('stSessions').textContent=st.sessions;
+  $('stMastered').textContent=Object.keys(st.mastered).length;
+  $('stReview').textContent=Object.keys(st.review).length;
+  $('stToday').textContent=todayDone();
+  $('stLast').textContent=st.lastScore===null?'—':st.lastScore+'%';
+  const list=$('worstList'); list.innerHTML='';
+  const items=Object.keys(st.review).map(k=>{
+    const [b,c,v]=k.split('|').map(Number);
+    return {b:b,c:c,v:v,n:st.review[k].n};
+  }).sort((x,y)=>y.n-x.n).slice(0,5);
+  $('worstEmpty').classList.toggle('hidden', items.length>0);
+  items.forEach(it=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+ref(it.b,it.c,it.v)+'</span><span class="tag">'+it.n+'</span>';
+    list.appendChild(li);
+  });
+}
+$('btnResetAll').onclick=()=>{
+  if(confirm('هتمسح كل التقدم والنقاط. متأكد؟')){
+    st=withDefaults({}); save(); go('onboard');
+  }
+};
+
+/* ===== الأخيرة ===== */
+function renderLast(){
+  const list=$('lastList'); list.innerHTML='';
+  const items=(st.recent||[]).map(k=>k.split('|').map(Number));
+  $('lastEmpty').classList.toggle('hidden', items.length>0);
+  items.forEach(([b,c,v])=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+ref(b,c,v)+'</span><span class="tag">فتح</span>';
+    li.style.cursor='pointer';
+    li.onclick=()=>openRead(b,c,v,v);
+    list.appendChild(li);
+  });
+}
+
+/* ===== الإعدادات ===== */
+function renderSet(){
+  applyTheme();
+  const dl=Math.max(1, st.corrDelay||2);
+  $('corrLabel').textContent='التصحيح بالصوت بعد الغلط ('+dl+' ثانية)';
+  $('btnCorr').textContent=st.corr?'شغّال':'مقفول';
+  $('btnCorr').classList.toggle('on', st.corr);
+  const dr=$('corrDelayRow'); dr.innerHTML='';
+  [2,3,5,7,10].forEach(n=>{
+    const b=document.createElement('button');
+    b.className='pill'+(dl===n?' on':''); b.textContent=n+' ث';
+    b.onclick=()=>{ st.corrDelay=n; save(); renderSet(); };
+    dr.appendChild(b);
+  });
+  dr.style.display = st.corr?'flex':'none';
+  $('corrHint').style.display = st.corr?'block':'none';
+  $('btnMusic').textContent=st.music?'شغّال':'مقفول';
+  $('btnMusic').classList.toggle('on', st.music);
+  const shOn=st.silentHint!==false;
+  $('btnSilent').textContent=shOn?'شغّال':'مقفول';
+  $('btnSilent').classList.toggle('on', shOn);
+  $('silentHint').textContent = shOn
+    ? 'لو سكت ثانيتين في التسميع بالصوت، يقولك الكلمة اللي جاية.'
+    : 'التذكير الصوتي مقفول — البرنامج مش هينطق الكلمة لو سكت.';
+  $('setBooksLine').textContent=st.books.map(i=>BOOKS[i].name.replace('سفر ','').replace('إنجيل ','')).join(' · ')+' — '+ayahCount(st.daily)+' في اليوم';
+  renderTune();
+}
+$('btnTheme2').onclick=()=>{ toggleTheme(); renderSet(); };
+$('btnSilent').onclick=()=>{ st.silentHint=(st.silentHint===false); save(); renderSet(); };
+$('btnSetBooks').onclick=()=>{ st.onboarded=false; save(); go('onboard'); };
+$('btnSetDose').onclick=()=>{
+  const v=prompt('عايز كام آية في اليوم؟', String(st.daily||3));
+  const n=parseInt(v,10);
+  if(n>0){ st.daily=n; save(); renderSet(); }
+};
+
+/* ===== الضبط ===== */
+function renderTune(){
+  const fr=$('fontRow'); fr.innerHTML='';
+  FONTS.forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.className='fbtn'+((st.font||0)===i?' on':'');
+    b.style.fontFamily=f[1]+',Tahoma,sans-serif';
+    b.textContent=f[0];
+    b.onclick=()=>{ st.font=i; save(); applyFont(); renderTune(); };
+    fr.appendChild(b);
+    if(f[1]!=="'BB'"){ try{ ensureFont(f[1].replace(/'/g,'')); }catch(e){} }
+  });
+  const sr=$('sizeRow'); sr.innerHTML='';
+  [['صغير',0],['عادي',1],['كبير',2]].forEach(([lab,v])=>{
+    const b=document.createElement('button');
+    b.className='pill'+((st.vs||1)===v?' on':''); b.textContent=lab;
+    b.onclick=()=>{ st.vs=v; save(); applySize(); renderTune(); };
+    sr.appendChild(b);
+  });
+  const rr=$('repRow'); rr.innerHTML='';
+  [1,2,3,5].forEach(n=>{
+    const b=document.createElement('button');
+    b.className='pill'+((st.repDefault||1)===n?' on':''); b.textContent=(n===1?'مرة واحدة':n+' مرات');
+    b.onclick=()=>{ st.repDefault=n; save(); renderTune(); };
+    rr.appendChild(b);
+  });
+}
+
+/* ===== البحث ===== */
+let SIDX=null;
+function buildSearchIndex(){
+  if(SIDX) return SIDX;
+  const a=[];
+  BOOKS.forEach((bk,bi)=>{ bk.chapters.forEach((ch,ci)=>{ ch.forEach((tx,vi)=>{
+    if(tx && tx.trim()){ const n=norm(tx); a.push({b:bi,c:ci+1,v:vi+1,t:tx,n:n,nw:' '+n+' '}); }
+  }); }); });
+  SIDX=a; return a;
+}
+let sT=null, sBound=false;
+function renderSearch(){
+  const el=$('sQuery'); if(!el) return;
+  if(!sBound){
+    el.addEventListener('input',()=>{ clearTimeout(sT); sT=setTimeout(runSearch,140); });
+    el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ clearTimeout(sT); runSearch(); el.blur(); } });
+    sBound=true;
+  }
+  runSearch();
+}
+function keepSearchVisible(){
+  const el=$('sQuery'); if(!el) return;
+  const bar=document.querySelector('.searchbar');
+  if(!bar) return;
+  const vv=window.visualViewport;
+  const viewH=vv?vv.height:window.innerHeight;
+  const r=bar.getBoundingClientRect();
+  if(r.top<96 || r.bottom>viewH-8){
+    const y=window.pageYOffset + r.top - 100;
+    window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+  }
+}
+function runSearch(){
+  const el=$('sQuery'), box=$('sResults'), info=$('sInfo');
+  if(!el||!box||!info) return;
+  const q=(el.value||'').trim();
+  box.innerHTML='';
+  const words=norm(q).split(' ').filter(w=>w.length>1);
+  if(q.length<2 || !words.length){ info.textContent='اكتب كلمتين على الأقل وابحث.'; return; }
+  const idx=buildSearchIndex();
+  const hits=[]; let total=0;
+  for(let i=0;i<idx.length;i++){
+    const it=idx[i]; let ok=true;
+    for(let w=0; w<words.length; w++){ if(it.nw.indexOf(' '+words[w]+' ')<0){ ok=false; break; } }
+    if(ok){ total++; if(hits.length<80) hits.push(it); }
+  }
+  if(!total){ info.textContent='مفيش آية فيها «'+q+'». جرّب كلمة تانية.'; return; }
+  info.textContent=(total===1?'نتيجة واحدة':total+' نتيجة')+(total>hits.length?' — بنعرض أول '+hits.length:'');
+  const frag=document.createDocumentFragment();
+  hits.forEach(it=>{
+    const b=document.createElement('button');
+    b.className='sres';
+    b.innerHTML='<b>'+esc(ref(it.b,it.c,it.v))+'</b><span>'+esc(it.t)+'</span>';
+    b.onclick=()=>openRead(it.b,it.c,it.v,it.v);
+    frag.appendChild(b);
+  });
+  box.appendChild(frag);
+}
+
+/* ===== أزرار الهيدر ===== */
+$('hbLast').onclick=()=>go('last');
+$('hbHome').onclick=()=>go('home');
+$('hbFav').onclick=()=>go('marks');
+$('hbSet').onclick=()=>go('set');
+$('hbSearch').onclick=()=>go('search');

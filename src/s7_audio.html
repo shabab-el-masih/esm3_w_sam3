@@ -1,0 +1,276 @@
+/* ===== مُوصّل الشبكة (للجماعية الأونلاين بس) ===== */
+const NET={api:'https://shabab-notify.pages.dev',ready:true,code:null,token:null,slot:null,ver:0,timer:null,state:null,lastErr:''};
+function netOnline(){ try{ return navigator.onLine!==false; }catch(e){ return false; } }
+function netUsable(){ return netOnline(); }
+function gRoomErr(msg,local){
+  const box=$('gBox'); if(!box) return;
+  box.innerHTML='<div class="gend"><div class="gbig">اللعب الجماعي مش متاح دلوقتي</div>'+
+    '<p class="small muted" style="margin-top:8px">'+msg+'</p>'+
+    '<button class="btn gold block" id="gLocal2" style="margin-top:12px">العب على نفس الموبايل</button>'+
+    '<button class="btn ghost block" id="gBack4" style="margin-top:8px">رجوع</button></div>';
+  const l=$('gLocal2'); if(l) l.onclick=()=>gTeamSetup('teams');
+  const b=$('gBack4'); if(b) b.onclick=gHub;
+}
+async function netPost(path,body){
+  const r=await fetch(NET.api+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});
+  const j=await r.json();
+  if(!j||j.ok===false) throw new Error((j&&j.message)||'err');
+  return j;
+}
+function netQuestions(n){
+  const out=[];
+  for(let i=0;i<n;i++){ const q=qMissing(); out.push({q:q.q, options:q.options, correct:q.correct}); }
+  return out;
+}
+async function netCreate(){
+  try{
+    const j=await netPost('/api/room/create',{game:'ehfaz',questions:netQuestions(10)});
+    NET.code=j.code; NET.token=j.token; NET.slot=j.slot; NET.ver=j.version||0;
+    gStartRoom(j.code,true);
+  }catch(e){ gRoomErr('السيرفر مش بيرد — جرّب تاني.'); }
+}
+async function netJoin(code,name){
+  try{
+    const j=await netPost('/api/room/join',{code:code,name:name||'لاعب'});
+    NET.code=j.code; NET.token=j.token; NET.slot=j.slot; NET.ver=j.version||0;
+    gStartRoom(j.code,false);
+  }catch(e){ gRoomErr('الكود غلط أو الغرفة انتهت.'); }
+}
+function netStop(){ clearInterval(NET.timer); NET.timer=null; }
+async function netPoll(){
+  if(!NET.code||!NET.token) return;
+  try{
+    const r=await fetch(NET.api+'/api/room/state?code='+encodeURIComponent(NET.code)+'&token='+encodeURIComponent(NET.token)+'&since='+NET.ver);
+    const j=await r.json();
+    if(!j||j.ok===false){ netStop(); gRoomErr('الغرفة قفلت أو السيرفر رجّع خطأ.'); return; }
+    NET.lastErr='';
+    const first=!NET.state;
+    if(first || j.version!==NET.ver || j.changed){ NET.ver=j.version; NET.state=j; netRender(j); }
+  }catch(e){
+    NET.lastErr='connect';
+    const el=$('gNetNote'); if(el){ el.textContent='الاتصال اتقطع — بحاول أرجع…'; el.style.display='block'; }
+  }
+}
+function gStartRoom(code,host){
+  const box=$('gBox'), hub=$('gHub'); if(!box) return;
+  if(hub) hub.innerHTML='';
+  box.innerHTML='<div class="gend"><div class="gbig">كود الغرفة</div>'+
+    '<div class="gscore2" style="letter-spacing:6px">'+code+'</div>'+
+    '<p class="small muted" style="margin-top:8px">ابعت الكود لأصحابك يدخلوا بيه.</p>'+
+    '<div id="gLobby" class="small" style="margin-top:10px"></div>'+
+    '<div id="gNetNote" class="small" style="display:none;color:var(--red);margin-top:8px"></div>'+
+    (host?'<button class="btn gold block" id="gBegin" style="margin-top:12px">ابدأ</button>':'<p class="small muted" style="margin-top:12px">مستنيين صاحب الغرفة يبدأ…</p>')+
+    '<button class="btn ghost block" id="gLeave" style="margin-top:8px">خروج</button></div>';
+  const lv=$('gLeave'); if(lv) lv.onclick=()=>{ netStop(); go('home'); };
+  const bg=$('gBegin'); if(bg) bg.onclick=async()=>{ try{ await netPost('/api/room/next',{code:NET.code,token:NET.token,slot:NET.slot}); netPoll(); }catch(e){ gRoomErr('مقدرتش أبدأ الغرفة.'); } };
+  netStop();
+  NET.timer=setInterval(netPoll,1500);
+  netPoll();
+}
+function netRender(st){
+  const box=$('gBox'); if(!box||!st) return;
+  if(st.phase==='lobby'){
+    const lb=$('gLobby');
+    if(lb) lb.innerHTML=(st.players||[]).map(p=>'<div class="grow"><span>'+(p.name||('لاعب '+p.slot))+'</span><b>'+(p.score||0)+'</b></div>').join('');
+    return;
+  }
+  const q=st.question||{};
+  const opts=(q.options||[]);
+  const revealed=!!st.reveal;
+  const mine=(st.players||[]).find(p=>p.slot===st.yourSlot)||{};
+  box.innerHTML='<div class="ghead"><span class="gtag">غرفة '+NET.code+'</span><span class="gscore">'+((st.players||[]).map(p=>(p.name||('لاعب '+p.slot))+': '+p.score).join(' · '))+'</span></div>'+
+    '<div class="gq">'+q.q+'</div><div class="gsub">سؤال '+((st.q||0)+1)+' من '+(st.total||10)+'</div>'+
+    '<div class="gopts" id="gOpts">'+opts.map((o,i)=>'<button class="gopt'+(revealed&&st.reveal&&st.reveal.correct===i?' right':'')+'" data-i="'+i+'">'+o+'</button>').join('')+'</div>'+
+    '<div class="gflash '+(revealed?'ok':'')+'">'+(revealed?'الإجابة الصح: '+opts[st.reveal.correct]:'')+'</div>'+
+    ((st.hostSlot===st.yourSlot&&revealed)?'<button class="btn gold block" id="gNext2" style="margin-top:10px">السؤال اللي بعده</button>':'');
+  box.querySelectorAll('.gopt').forEach(b=>b.onclick=async()=>{
+    if(revealed||mine.answered) return;
+    try{ await netPost('/api/room/answer',{code:NET.code,token:NET.token,slot:NET.slot,q:st.q,choice:+b.dataset.i}); netPoll(); }catch(e){}
+  });
+  const nx=$('gNext2'); if(nx) nx.onclick=async()=>{ try{ await netPost('/api/room/next',{code:NET.code,token:NET.token,slot:NET.slot}); netPoll(); }catch(e){} };
+}
+function gRoom(){
+  const box=$('gHub'); if(!box) return;
+  if(!netUsable()){
+    box.innerHTML='<h2 style="margin:0 0 8px">غرفة أونلاين</h2>'+
+      '<p class="small muted">اللعب الجماعي أونلاين محتاج نت. من غير نت، العب على نفس الموبايل.</p>'+
+      '<button class="btn block gold" id="gLocal" style="margin-top:12px">العب على نفس الموبايل</button>'+
+      '<button class="btn ghost block" id="gBack2" style="margin-top:8px">رجوع</button>';
+    $('gLocal').onclick=()=>gTeamSetup('teams');
+    $('gBack2').onclick=gHub;
+    return;
+  }
+  box.innerHTML='<h2 style="margin:0 0 8px">غرفة أونلاين</h2>'+
+    '<button class="btn block gold" id="gNewRoom">اعمل غرفة جديدة</button>'+
+    '<div class="row eq" style="margin-top:10px"><input id="gCode" class="pill" maxlength="6" placeholder="كود الغرفة" style="text-align:center;font-weight:800"><button class="btn" id="gJoin">دخول</button></div>'+
+    '<button class="btn ghost block" id="gBack3" style="margin-top:10px">رجوع</button>';
+  $('gNewRoom').onclick=netCreate;
+  $('gJoin').onclick=()=>{ const c=($('gCode').value||'').trim().toUpperCase(); if(c) netJoin(c,'لاعب'); };
+  $('gBack3').onclick=gHub;
+}
+
+/* ===== تنزيل الصوت أوفلاين (Cache API) ===== */
+const OFC='ehfaz-audio-v1';
+const OFURL={}; /* b|c|m → blob URL */
+function ofKey(b,c,music){ return b+'|'+c+'|'+(music?1:0); }
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    try{
+      const r=indexedDB.open('ehfaz-audio',1);
+      r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs'); };
+      r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+    }catch(e){ rej(e); }
+  });
+}
+function idbTx(mode){ return idbOpen().then(db=>db.transaction('blobs',mode).objectStore('blobs')); }
+function idbPut(k,v){ return idbTx('readwrite').then(st=>new Promise((res,rej)=>{ const q=st.put(v,k); q.onsuccess=()=>res(true); q.onerror=()=>rej(q.error); })); }
+function idbGet(k){ return idbTx('readonly').then(st=>new Promise((res,rej)=>{ const q=st.get(k); q.onsuccess=()=>res(q.result||null); q.onerror=()=>rej(q.error); })); }
+function idbDel(k){ return idbTx('readwrite').then(st=>new Promise((res,rej)=>{ const q=st.delete(k); q.onsuccess=()=>res(true); q.onerror=()=>rej(q.error); })); }
+function idbClear(){ return idbTx('readwrite').then(st=>new Promise((res,rej)=>{ const q=st.clear(); q.onsuccess=()=>res(true); q.onerror=()=>rej(q.error); })); }
+async function ofCache(){ try{ await idbOpen(); return true; }catch(e){ return null; } }
+async function ofHas(b,c,music){
+  if(ofBridgeLocal(b,c,music)) return true;
+  const c2=await ofCache(); if(!c2) return false;
+  try{ const r=await idbGet('a|'+audioSrcFor(b,c,music)); return !!r; }catch(e){ return false; }
+}
+function audioSrcFor(b,c,music){
+  const A=BOOKS[b].audio;
+  if(music) return BASE+'person1_with_music/www.St-Takla.org--'+A.id+'_'+c+'.mp3';
+  return BASE+'person1_without_music/www.St-Takla.org--'+A.id+'.'+A.abb+String(c).padStart(A.pad,'0')+'.m4a';
+}
+async function ofLocalUrl(b,c,music){
+  const k=ofKey(b,c,music);
+  const bl=ofBridgeLocal(b,c,music); if(bl) return bl;
+  if(OFURL[k]) return OFURL[k];
+  const ca=await ofCache(); if(!ca) return null;
+  try{
+    const blob=await idbGet('a|'+audioSrcFor(b,c,music));
+    if(!blob) return null;
+    OFURL[k]=URL.createObjectURL(blob);
+    return OFURL[k];
+  }catch(e){ return null; }
+}
+async function ofDownload(b,c,onPct){
+  const url=audioSrcFor(b,c,!!st.music);
+  const ca=await ofCache();
+  if(!ca) throw new Error('no-cache');
+  const res=await fetch(url,{mode:'cors'});
+  if(!res.ok) throw new Error('http '+res.status);
+  const total=+(res.headers.get('content-length')||0);
+  const chunks=[]; let got=0;
+  if(res.body && res.body.getReader){
+    const rd=res.body.getReader();
+    for(;;){
+      const {done,value}=await rd.read();
+      if(done) break;
+      chunks.push(value); got+=value.length;
+      if(onPct && total) onPct(Math.min(99,Math.round(got*100/total)));
+    }
+  }else{
+    const buf=await res.arrayBuffer(); chunks.push(new Uint8Array(buf)); got=buf.byteLength;
+  }
+  const blob=new Blob(chunks,{type:'audio/mp4'});
+  await idbPut('a|'+url, blob);
+  if(onPct) onPct(100);
+  return blob.size;
+}
+async function ofDelete(b,c){
+  const ca=await ofCache(); if(!ca) return false;
+  const ok1=await idbDel('a|'+audioSrcFor(b,c,false));
+  const ok2=await idbDel('a|'+audioSrcFor(b,c,true));
+  const k=ofKey(b,c,false), k2=ofKey(b,c,true);
+  if(OFURL[k]){ URL.revokeObjectURL(OFURL[k]); delete OFURL[k]; }
+  if(OFURL[k2]){ URL.revokeObjectURL(OFURL[k2]); delete OFURL[k2]; }
+  return ok1||ok2;
+}
+async function ofClearAll(){
+  try{ await idbClear(); }catch(e){}
+  for(const k in OFURL){ try{ URL.revokeObjectURL(OFURL[k]); }catch(e){} delete OFURL[k]; }
+}
+async function ofUsage(){
+  try{
+    const est=await navigator.storage.estimate();
+    return {used:est.usage||0,quota:est.quota||0};
+  }catch(e){ return {used:0,quota:0}; }
+}
+function fmtMB(n){ return (Math.round(n/1048576*10)/10)+' ميجا'; }
+
+/* ===== جسر الأندرويد (لو موجود) ===== */
+function ofBridge(){ try{ return (typeof window!=='undefined' && typeof window.EHFAZ_DL==='function') ? window : null; }catch(e){ return null; } }
+function ofChapterKey(b,c,music){ return b+':'+c+':'+(music?1:0); }
+function ofBridgeLocal(b,c,music){
+  try{
+    if(typeof window.EHFAZ_LOCAL!=='function') return null;
+    const v=window.EHFAZ_LOCAL(ofChapterKey(b,c,music));
+    return (typeof v==='string' && v)?v:null;
+  }catch(e){ return null; }
+}
+window.EHFAZ_DL_PROGRESS=function(key,pct){
+  const el=$('ofPct'); if(el) el.textContent='بينزّل '+Math.round(pct)+'%';
+};
+window.EHFAZ_DL_DONE=function(key,ok,bytes){
+  const b=GT?0:0;
+  const p=$('ofPct');
+  if(ok){
+    if(p) p.textContent='اتنزّل '+fmtMB(bytes||0);
+    const parts=String(key).split(':');
+    if(parts.length>=2) ofPaint(+parts[0],+parts[1]);
+  }else{
+    if(p) p.textContent='التنزيل فشل — جرّب تاني';
+    const d=$('ofDl'); if(d) d.disabled=false;
+  }
+};
+
+/* شريط حالة الصوت في شاشة الاختيار */
+async function ofPaint(b,c){
+  const el=$('ofRow'); if(!el) return;
+  el.innerHTML='<span class="small muted">بيفحص الصوت…</span>';
+  const has=await ofHas(b,c,!!st.music);
+  if(has){
+    el.innerHTML='<span class="tag ok">منزّل ✓ — بيشتغل أوفلاين</span>'+
+      '<button class="btn ghost" id="ofDel" style="font-size:12px;padding:6px 10px">امسح التنزيل</button>';
+    const d=$('ofDel'); if(d) d.onclick=async()=>{ await ofDelete(b,c); ofPaint(b,c); };
+  }else{
+    el.innerHTML='<button class="btn" id="ofDl" style="font-size:12.5px;padding:8px 12px">⬇ نزّل الصوت</button>'+
+      '<span class="small muted" id="ofPct">مش منزّل — التشغيل هيبقى من النت</span>';
+    const d=$('ofDl'); if(d) d.onclick=async()=>{
+      d.disabled=true; const p=$('ofPct');
+      if(ofBridge()){
+        try{ window.EHFAZ_DL(audioSrcFor(b,c,!!st.music), ofChapterKey(b,c,!!st.music)); if(p) p.textContent='بينزّل ٠٪'; }
+        catch(e){ if(p) p.textContent='التنزيل فشل — جرّب تاني'; d.disabled=false; }
+        return;
+      }
+      try{
+        await ofDownload(b,c,pct=>{ if(p) p.textContent='بينزّل '+pct+'%'; });
+        ofPaint(b,c);
+      }catch(e){
+        if(p) p.textContent='التنزيل متاح في نسخة الأندرويد (المتصفح بيمنعه السيرفر)';
+        d.disabled=false;
+      }
+    };
+  }
+}
+
+/* ===== حقوق الصوت الدرامي (تتحط هنا لما يوصل المفتاح) ===== */
+const DRAMATIC_CREDIT={provider:'', file:'', attribution:'', url:''};
+function renderCredits(){
+  const full=$('dramaticCredit'), body=$('dramaticCreditBody'), line=$('dramaticCreditPlayer');
+  const has=!!(DRAMATIC_CREDIT.provider||DRAMATIC_CREDIT.attribution);
+  if(full) full.classList.toggle('hidden', !has);
+  if(line) line.classList.toggle('hidden', !has);
+  if(!has) return;
+  const parts=[];
+  if(DRAMATIC_CREDIT.provider) parts.push(DRAMATIC_CREDIT.provider);
+  if(DRAMATIC_CREDIT.file) parts.push(DRAMATIC_CREDIT.file);
+  if(DRAMATIC_CREDIT.attribution) parts.push(DRAMATIC_CREDIT.attribution);
+  let html=parts.join(' · ');
+  if(DRAMATIC_CREDIT.url){
+    html+=' · <a href="'+DRAMATIC_CREDIT.url+'" target="_blank" rel="noopener noreferrer">المصدر</a>';
+  }
+  if(body) body.innerHTML=html;
+  if(line) line.innerHTML=html;
+}
+try{ document.addEventListener('DOMContentLoaded',renderCredits); }catch(e){}
+</script>
+</body>
+</html>

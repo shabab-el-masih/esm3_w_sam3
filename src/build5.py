@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# بناء «اسمع وسمّع الكتاب المقدس» من الأجزاء
+#   python3 build5.py       -> نسخة APK (فيديو مدمج)  /downloads/ehfaz-kitabak-v5.html
+#   python3 build5.py web   -> نسخة الويب             /downloads/ehfaz-kitabak-web.html
+import sys, os, base64, hashlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PARTS = ['s1_head.html','s2_body.html','s3_core.html','s4_screens.html','s5_tools.html','s6_games.html','s7_audio.html']
+
+def build(mode='apk'):
+    chunks = [open(os.path.join(HERE,p), encoding='utf-8').read() for p in PARTS]
+    html = '\n'.join(chunks)
+    if mode == 'apk':
+        mp4 = os.path.join(HERE,'intro.mp4')
+        if not os.path.exists(mp4): mp4 = os.path.join(HERE,'..','intro.mp4')
+        b64 = base64.b64encode(open(mp4,'rb').read()).decode('ascii')
+        old = '<source src="intro.mp4" type="video/mp4">'
+        new = '<source src="data:video/mp4;base64,%s" type="video/mp4">' % b64
+        assert old in html, 'video tag not found'
+        html = html.replace(old, new)
+        out = os.environ.get('OUT_APK','/downloads/ehfaz-kitabak-v5.html')
+    else:
+        out = os.environ.get('OUT_WEB','/downloads/ehfaz-kitabak-web.html')
+    data = html.encode('utf-8')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out,'wb').write(data)
+    md5 = hashlib.md5(data).hexdigest()
+    print('%s  %s bytes  %.2f MB  md5=%s' % (out, len(data), len(data)/1048576, md5))
+    return out, md5
+
+if __name__ == '__main__':
+    build(sys.argv[1] if len(sys.argv)>1 else 'apk')
