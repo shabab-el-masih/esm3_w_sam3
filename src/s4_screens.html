@@ -383,7 +383,7 @@ function renderVerseBox(){
     d.innerHTML='<span class="vnum">'+vs.n+'</span>';
     vs.words.forEach((w,wi)=>{
       const s=document.createElement('span');
-      s.className='w'; s.id='w-'+vi+'-'+wi; s.textContent=w.raw;
+      s.className='w'; s.id='w-'+vi+'-'+wi; s.textContent=w.raw; s.dataset.t=w.raw;
       d.appendChild(s); d.appendChild(document.createTextNode(' '));
     });
     const more=document.createElement('button');
@@ -450,6 +450,8 @@ function applyMode(){
   $('btnMode').setAttribute('aria-label','الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير');
   $('btnMode').title='الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير';
   if(m!=='voice') stopVoice();
+  document.body.classList.toggle('voicemode', m==='voice');
+  tasmiChipsPaint();
   if(m==='self') selfStart();
 }
 /* ===== تسميع ذاتي: المستخدم بيحكم على نفسه آية آية ===== */
@@ -545,6 +547,29 @@ function openQuickSet(){
     else if(q==='full'){ sheetHide(); go('set'); }
   };
 }
+/* شرائح المقطع + «جرّب» + بادج أوفلاين */
+function tasmiSpanTo(span){
+  if(!S) return S?S.to:1;
+  const last=BOOKS[S.b].chapters[S.c-1].length;
+  if(span==='all') return last;
+  return Math.min(last, S.from + (+span||3) - 1);
+}
+function tasmiChipsPaint(){
+  const row=$('tasmiChips'); if(!row) return;
+  const span=(S && S.to>=BOOKS[S.b].chapters[S.c-1].length)?'all':(S?S.to-S.from+1:3);
+  row.querySelectorAll('[data-span]').forEach(b=>{
+    const v=b.dataset.span;
+    b.classList.toggle('on', String(span)===String(v) || (v==='3'&&span===3) || (v==='5'&&span===5));
+  });
+  const ob=$('offBadge'); if(ob) ob.classList.toggle('hidden', navigator.onLine!==false);
+}
+function offPaint(){ const ob=$('offBadge'); if(ob) ob.classList.toggle('hidden', navigator.onLine!==false); }
+window.addEventListener('online',offPaint);
+window.addEventListener('offline',offPaint);
+document.querySelectorAll('#tasmiChips [data-span]').forEach(b=>{
+  b.onclick=()=>{ if(!S) return; startSession(S.b,S.c,S.from,tasmiSpanTo(b.dataset.span),S.repeat); };
+});
+$('btnTry').onclick=()=>{ if(S) startSession(S.b,S.c,S.from,S.to,S.repeat); };
 $('btnNext').onclick=nextWord;
 $('btnRec').onclick=recToggle;
 $('btnRecPlay').onclick=()=>{ if(!REC.url) return; const a=new Audio(REC.url); a.play().catch(()=>{}); };
