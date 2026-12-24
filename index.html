@@ -991,9 +991,47 @@ function clampEnd(el, end){
 }
 function playRange(b,c,start,dur,label,ctx){
   const el=getAudio(b,c);
+  const cc=ctx||{type:'verse',b:b,c:c,v:1};
+  /* جلسة مستمرة: مفيش قطع عند آخر الآية، والموضع بيمشي مع الآية اللي بعدها
+     (إلا لو المستخدم طالب تكرار نفس الآية، أو ده صوت تصحيح/تذكير) */
+  if(cc.cont && !cc.noRepeat && playMode()!=='one'){
+    AU.stopAt=0;
+    seekReady(el, start, ()=>{ el.play().catch(()=>{}); });
+    miniBind(el, label||ref(b,c), cc);
+    contWatch(el, cc);
+    return;
+  }
   AU.stopAt=clampEnd(el,start+dur);
   seekReady(el, start, ()=>{ el.play().catch(()=>{}); });
-  miniBind(el, label||ref(b,c), ctx||{type:'verse',b:b,c:c,v:1});
+  miniBind(el, label||ref(b,c), cc);
+}
+/* متابعة الجلسة: كل ما الصوت يعدّي لآية جديدة، عنوان الشريط والموضع يتحدّثوا.
+   بنسمع على timeupdate (مش rAF) عشان مايستهلكش بطارية وهو واقف */
+function contWatch(el, ctx){
+  if(!el || !ctx) return;
+  el.__contCtx = ctx;
+  if(el.__contHooked) return;
+  el.__contHooked = 1;
+  el.addEventListener('timeupdate', ()=>{
+    const c=el.__contCtx;
+    if(!c || MINI.el!==el) return;
+    const cur=el.currentTime||0;
+    const tim=TIM[c.b]&&TIM[c.b][c.c];
+    if(!tim) return;
+    let found=0;
+    for(const k in tim){ const a=tim[k][0], z=tim[k][1]; if(cur>=a-0.08 && cur<z){ found=+k; break; } }
+    if(!found || found===c.v) return;
+    c.v=found; MINI.ctx=c;
+    const lbl=ref(c.b,c.c,found);
+    MINI.label=lbl;
+    const t=$('miniTitle'); if(t) t.textContent=lbl;
+    if(c.type==='listen'){ const m=$('listenMsg'); if(m) m.textContent='بسمّعك '+lbl+' — بصوت د. عادل نصحي.'; }
+    if(c.type==='verse' && typeof SH!=='undefined' && SH && SH.b===c.b && SH.c===c.c
+       && !$('sheetWrap').classList.contains('hidden')){
+      openSheet(c.b,c.c,found,true);
+    }
+    miniPaint();
+  });
 }
 /* يسمّع مقطع محدد بس (من آية لآية) ويقف عند آخر آية */
 let RG={b:null,c:null,from:1,to:1,el:null,stopAt:0,playing:false,box:null};
@@ -1222,7 +1260,7 @@ function miniStep(d){
   if(c.type==='verse' && typeof SH!=='undefined' && SH && SH.b===c.b && SH.c===c.c && !$('sheetWrap').classList.contains('hidden')){
     openSheet(c.b,c.c,v);
   }
-  playRange(c.b,c.c,t[0],Math.max(0.8,t[1]-t[0]),ref(c.b,c.c,v),{type:'verse',b:c.b,c:c.c,v:v});
+  playRange(c.b,c.c,t[0],Math.max(0.8,t[1]-t[0]),ref(c.b,c.c,v),{type:c.type||'verse',b:c.b,c:c.c,v:v,from:c.from,to:c.to,cont:true});
   return true;
 }
 $('miniClose').onclick=()=>{
@@ -1346,9 +1384,9 @@ function pushRecent(b,c,v){
     save();
   }catch(e){}
 }
-function openSheet(b,c,v){
+function openSheet(b,c,v,silent){
   SH={b:b,c:c,v:v};
-  pushRecent(b,c,v);
+  if(!silent) pushRecent(b,c,v);
   const k=keyOf(b,c,v);
   const marked=!!st.marks[k];
   const col=st.colors[k]||0;
@@ -1389,7 +1427,7 @@ function onSheetClick(e){
   } else if(act==='one'){
     const t=verseTime(b,c,v);
     if(!t){ sheetHide(); openListen(b,c,v); return; }
-    playRange(b,c,t[0],Math.max(0.8,t[1]-t[0]), ref(b,c,v), {type:'verse',b:b,c:c,v:v});
+    playRange(b,c,t[0],Math.max(0.8,t[1]-t[0]), ref(b,c,v), {type:'verse',b:b,c:c,v:v,cont:true});
     $('shBody').insertAdjacentHTML('afterbegin','<p class="small muted center" style="margin:4px 0">بسمعك الآية '+v+' بصوت د. عادل نصحي… (محتاج نت)</p>');
   } else if(act==='rep'){
     openRepeat(b,c,v);
@@ -2554,6 +2592,7 @@ function listenPlayFrom(v){
   const start=(t&&t[0])?t[0]:0;
   seekReady(L.el, start, ()=>{ L.el.play().catch(()=>{}); });
   miniBind(L.el, ref(L.b,L.c,v), {type:'listen',b:L.b,c:L.c,v:v});
+  contWatch(L.el, MINI.ctx);
   L.idx=v; L.playing=true; $('btnListenPlay').textContent='⏸ وقف';
   highlightListen(v);
   cancelAnimationFrame(L.raf);

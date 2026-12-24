@@ -263,6 +263,7 @@ function listenPlayFrom(v){
   const start=(t&&t[0])?t[0]:0;
   seekReady(L.el, start, ()=>{ L.el.play().catch(()=>{}); });
   miniBind(L.el, ref(L.b,L.c,v), {type:'listen',b:L.b,c:L.c,v:v});
+  contWatch(L.el, MINI.ctx);
   L.idx=v; L.playing=true; $('btnListenPlay').textContent='⏸ وقف';
   highlightListen(v);
   cancelAnimationFrame(L.raf);

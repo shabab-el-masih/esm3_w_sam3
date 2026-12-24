@@ -53,9 +53,9 @@ function pushRecent(b,c,v){
     save();
   }catch(e){}
 }
-function openSheet(b,c,v){
+function openSheet(b,c,v,silent){
   SH={b:b,c:c,v:v};
-  pushRecent(b,c,v);
+  if(!silent) pushRecent(b,c,v);
   const k=keyOf(b,c,v);
   const marked=!!st.marks[k];
   const col=st.colors[k]||0;
@@ -96,7 +96,7 @@ function onSheetClick(e){
   } else if(act==='one'){
     const t=verseTime(b,c,v);
     if(!t){ sheetHide(); openListen(b,c,v); return; }
-    playRange(b,c,t[0],Math.max(0.8,t[1]-t[0]), ref(b,c,v), {type:'verse',b:b,c:c,v:v});
+    playRange(b,c,t[0],Math.max(0.8,t[1]-t[0]), ref(b,c,v), {type:'verse',b:b,c:c,v:v,cont:true});
     $('shBody').insertAdjacentHTML('afterbegin','<p class="small muted center" style="margin:4px 0">بسمعك الآية '+v+' بصوت د. عادل نصحي… (محتاج نت)</p>');
   } else if(act==='rep'){
     openRepeat(b,c,v);
