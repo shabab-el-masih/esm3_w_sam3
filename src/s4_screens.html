@@ -423,11 +423,29 @@ function curWordPaint(){
   cw.classList.remove('hidden');
   const op=cw.offsetParent||box, or=op.getBoundingClientRect();
   const ox=or.left+op.clientLeft, oy=or.top+op.clientTop, innerW=op.clientWidth;
-  const cr=cell.getBoundingClientRect(), wr=cw.getBoundingClientRect();
-  const bw=wr.width||46, bh=wr.height||40;
-  let left=(cr.left+cr.width/2)-ox-bw/2;
-  const minL=4, maxL=innerW-bw-4;
-  if(maxL>=minL) left=Math.max(minL,Math.min(maxL,left));
+  const cr=cell.getBoundingClientRect();
+  cw.style.fontSize=''; cw.style.padding='';
+  let bw=cw.getBoundingClientRect().width||46; const bh=cw.getBoundingClientRect().height||40;
+  const cx=cr.left+cr.width/2;
+  /* نقطة الكلمة اللي اتقالت قبلها على نفس السطر (على اليمين في RTL) — لونها لازم يبان فورًا،
+     فالمستطيل بيمتد ناحية اللي لسه ما اتقالش (نقط رمادية) مش ناحية اللي اتقال. */
+  let prevDotL=null;
+  if(S.idx>0){
+    const pv=S.flat[S.idx-1], pEl=$('w-'+pv.vi+'-'+pv.wi);
+    if(pEl){ const pr=pEl.getBoundingClientRect(); if(Math.abs(pr.top-cr.top)<2) prevDotL=pr.left+1; }
+  }
+  const place=(w)=>{ let l=cx-ox-w/2;
+    if(prevDotL!==null){ const lim=(prevDotL-3-ox)-w; if(lim<l) l=lim; }
+    const minL=2, maxL=innerW-w-4; if(maxL>=minL) l=Math.max(minL,Math.min(maxL,l));
+    return l; };
+  let left=place(bw);
+  /* آخر كلمة في السطر: لو مفيش مكان كفاية، صغّر الخط شوية لحد ما يدخل (مش أقل من ١٤px) */
+  if(prevDotL!==null){
+    let fs=18;
+    while((left+ox+bw)>(prevDotL-3) && fs>14){ fs-=1; cw.style.fontSize=fs+'px';
+      if(fs<=16) cw.style.padding='0 2px';
+      bw=cw.getBoundingClientRect().width||bw; left=place(bw); }
+  }
   const top=(cr.top+cr.height/2)-oy-bh/2;
   cw.style.left=(Math.round(left*2)/2)+'px';
   cw.style.top=(Math.round(top*2)/2)+'px';
