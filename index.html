@@ -195,6 +195,10 @@ nav button{background:none;border:0;font-family:inherit;font-size:11px;color:#c9
   flex-direction:column;align-items:center;gap:3px;padding:4px 8px;cursor:pointer;font-weight:700}
 nav button b{font-size:18px;font-weight:400;line-height:1}
 nav button.on{color:var(--gold)}
+/* تسميع ذاتي: صح / محتاج إعادة */
+#selfArea .selfrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+#selfArea .btn{padding:14px 8px;font-size:15px}
+body.selfmode #tapArea .controls,body.selfmode #tapArea .hintline{display:none}
 /* مؤشر الموضع على مستوى السطر: السطر الحالي كله بيتظلّل كوحدة واحدة */
 #verseBox .verse .w.lncur{background:rgba(242,201,76,.34);border-radius:7px;
   box-shadow:0 0 0 3px rgba(242,201,76,.14)}
@@ -631,6 +635,14 @@ select.pill{appearance:none;text-align:center;min-width:74px}
         <button class="btn ghost" id="btnFinishNow">إنهاء التسميع</button>
       </div>
       <p class="hintline">اقرأ الكلمة من حفظك. صح؟ دوس «الكلمة الجاية». غلطت؟ دوس «غلطت» وهنسمّعك الكلمة بعد ثانيتين بصوت عادل نصحي.</p>
+    </div>
+
+    <div id="selfArea" class="hidden">
+      <div class="selfrow">
+        <button class="btn green" id="btnSelfOk">✓ صح</button>
+        <button class="btn gold" id="btnSelfRe">↻ محتاج إعادة</button>
+      </div>
+      <p class="hintline" id="selfNote">اقرأ الآية من حفظك، وبعدين اختار: صح ولا محتاج إعادة؟</p>
     </div>
 
     <div id="recArea" class="hidden">
@@ -1830,16 +1842,57 @@ function applyMode(){
   micBarSync(); setTimeout(micBarSync,60);
   const mn=$('modeNote'); if(mn) mn.classList.toggle('hidden', m==='voice');
   $('tapArea').classList.toggle('hidden', m==='type');
+  $('selfArea').classList.toggle('hidden', m!=='self');
+  document.body.classList.toggle('selfmode', m==='self');
   $('typeArea').classList.toggle('hidden', m!=='type');
   $('orderArea').classList.toggle('hidden', m!=='order');
   $('recArea').classList.toggle('hidden', m!=='rec');
   if(m==='order') ordInit();
-  const MNAME={voice:'بالصوت',tap:'بالضغط',type:'بالكتابة',order:'ترتيب الكلمات',rec:'سجّل صوتك'};
+  const MNAME={voice:'بالصوت',tap:'بالضغط',type:'بالكتابة',order:'ترتيب الكلمات',rec:'سجّل صوتك',self:'تسميع ذاتي'};
   $('btnMode').textContent = MNAME[m];
   $('btnMode').setAttribute('aria-label','الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير');
   $('btnMode').title='الوضع الحالي: '+MNAME[m]+' — اضغط للتغيير';
   if(m!=='voice') stopVoice();
+  if(m==='self') selfStart();
 }
+/* ===== تسميع ذاتي: المستخدم بيحكم على نفسه آية آية ===== */
+let SELF={vi:0,ok:0,re:0,starts:[]};
+function selfStarts(){
+  const a=[]; let k=0;
+  S.verses.forEach(vs=>{ a.push(k); k+=vs.words.length; });
+  return a;
+}
+function selfStart(){
+  if(!S) return;
+  SELF={vi:0,ok:0,re:0,starts:selfStarts()};
+  /* نرجّع الكلمات كلها مستخبية ونبدأ من أول آية */
+  S.verses.forEach(vs=>vs.words.forEach(w=>{ w.state=0; }));
+  S.idx=0; recount(); paintWords(); updateProgress(); selfPaint();
+}
+function selfPaint(){
+  if(!S) return;
+  const n=$('selfNote');
+  if(n) n.textContent = (SELF.vi<S.verses.length)
+    ? 'آية '+S.verses[SELF.vi].n+' من '+S.verses[S.verses.length-1].n+' — اقرأها من حفظك وبعدين اختار.'
+    : 'خلّصت التسميع الذاتي.';
+  const ok=$('btnSelfOk'), re=$('btnSelfRe'), end=SELF.vi>=S.verses.length;
+  if(ok) ok.disabled=end;
+  if(re) re.disabled=end;
+}
+function selfMark(good){
+  if(!S || S.ended || SELF.vi>=S.verses.length) return;
+  const vs=S.verses[SELF.vi];
+  vs.words.forEach(w=>{ w.state = good?1:2; });
+  if(good) SELF.ok++; else SELF.re++;
+  SELF.vi++;
+  S.idx = (SELF.vi<S.verses.length) ? SELF.starts[SELF.vi] : S.flat.length;
+  recount(); paintWords(); updateProgress();
+  try{ gTone(good?'ok':'bad'); }catch(e){}
+  selfPaint();
+  if(SELF.vi>=S.verses.length){ setTimeout(()=>{ endOrWait(); }, 420); }
+}
+$('btnSelfOk').onclick=()=>selfMark(true);
+$('btnSelfRe').onclick=()=>selfMark(false);
 function markWrong(vi,wi){
   const w=S.verses[vi].words[wi];
   if(w.state===2) return;
@@ -1975,7 +2028,7 @@ function ordTap(i,el){
 }
 $('btnMode').onclick=()=>{
   if(!S) return;
-  S.mode = S.mode==='voice'?'tap':S.mode==='tap'?'type':S.mode==='type'?'order':S.mode==='order'?'rec':'voice';
+  S.mode = S.mode==='voice'?'tap':S.mode==='tap'?'type':S.mode==='type'?'order':S.mode==='order'?'rec':S.mode==='rec'?'self':'voice';
   applyMode();
   if(S.mode==='type') $('typeBox').focus();
 };
