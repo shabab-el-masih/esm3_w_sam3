@@ -455,9 +455,8 @@ async function openTafsir(b,c,v){
     sheetShow('<p class="small center" style="padding:14px 0;color:var(--muted)">مفيش تفسير متاح للآية دي.</p>', ref(b,c,v)+' · تفسير');
     return;
   }
-  const head = t.whole
-    ? '<p class="small muted center" style="margin:0 0 8px">تفسير الإصحاح كامل — '+ref(b,c)+'</p>'
-    : '<p class="small muted center" style="margin:0 0 8px">تفسير '+tafRangeLabel(b,c,t)+'</p>';
+  /* العنوان فوق في رأس الشيت أصلاً — مفيش سطر مكرر جوّه النص */
+  const head = '';
   let html=head+'<div class="tafbody">'+tafHtml(t.text)+'</div>';
   html+='<div class="tafnav">';
   if(!t.whole){
