@@ -3541,6 +3541,13 @@ function gTeamSetup(id){
 
 /* ===== مُوصّل الشبكة (للجماعية الأونلاين بس) ===== */
 const NET={api:'https://shabab-notify.pages.dev',ready:true,code:null,token:null,slot:null,ver:0,timer:null,state:null,lastErr:''};
+/* السيرفر مش بيحسب النقاط (score دايمًا 0)، فكل جهاز بيحسب نتيجته هو من الكشف.
+   ومابنعرضش أصفار لباقي اللاعبين — بنكتب «—» لأننا مش عارفين نتيجة حد تاني. */
+const NETS={picks:{},counted:{},ok:0,bad:0};
+function netScoreReset(){ NETS.picks={}; NETS.counted={}; NETS.ok=0; NETS.bad=0; }
+function netScoreText(){
+  return 'أنت: '+NETS.ok+' صح'+(NETS.bad?(' · '+NETS.bad+' غلط'):'');
+}
 function netOnline(){ try{ return navigator.onLine!==false; }catch(e){ return false; } }
 function netUsable(){ return netOnline(); }
 function gRoomErr(msg,local){
@@ -3598,6 +3605,7 @@ async function netPoll(){
 }
 function gStartRoom(code,host){
   const box=$('gBox'), hub=$('gHub'); if(!box) return;
+  netScoreReset();
   if(hub) hub.innerHTML='';
   box.innerHTML='<div class="gend"><div class="gbig">كود الغرفة</div>'+
     '<div class="gscore2" style="letter-spacing:6px">'+code+'</div>'+
@@ -3616,20 +3624,27 @@ function netRender(st){
   const box=$('gBox'); if(!box||!st) return;
   if(st.phase==='lobby'){
     const lb=$('gLobby');
-    if(lb) lb.innerHTML=(st.players||[]).map(p=>'<div class="grow"><span>'+(p.name||('لاعب '+p.slot))+'</span><b>'+(p.score||0)+'</b></div>').join('');
+    if(lb) lb.innerHTML=(st.players||[]).map(p=>'<div class="grow"><span>'+(p.name||('لاعب '+p.slot))+(p.slot===st.yourSlot?' (أنت)':'')+'</span><b>'+(p.slot===st.yourSlot?NETS.ok:'—')+'</b></div>').join('');
     return;
   }
   const q=st.question||{};
   const opts=(q.options||[]);
   const revealed=!!st.reveal;
+  if(revealed && st.reveal && NETS.picks[st.q]!==undefined && !NETS.counted[st.q]){
+    NETS.counted[st.q]=1;
+    if(NETS.picks[st.q]===st.reveal.correct) NETS.ok++; else NETS.bad++;
+  }
+  const others=(st.players||[]).filter(p=>p.slot!==st.yourSlot).map(p=>(p.name||('لاعب '+p.slot))+': —').join(' · ');
+  const headScore = netScoreText() + (others?(' · '+others):'');
   const mine=(st.players||[]).find(p=>p.slot===st.yourSlot)||{};
-  box.innerHTML='<div class="ghead"><span class="gtag">غرفة '+NET.code+'</span><span class="gscore">'+((st.players||[]).map(p=>(p.name||('لاعب '+p.slot))+': '+p.score).join(' · '))+'</span></div>'+
+  box.innerHTML='<div class="ghead"><span class="gtag">غرفة '+NET.code+'</span><span class="gscore">'+headScore+'</span></div>'+
     '<div class="gq">'+q.q+'</div><div class="gsub">سؤال '+((st.q||0)+1)+' من '+(st.total||10)+'</div>'+
     '<div class="gopts" id="gOpts">'+opts.map((o,i)=>'<button class="gopt'+(revealed&&st.reveal&&st.reveal.correct===i?' right':'')+'" data-i="'+i+'">'+o+'</button>').join('')+'</div>'+
     '<div class="gflash '+(revealed?'ok':'')+'">'+(revealed?'الإجابة الصح: '+opts[st.reveal.correct]:'')+'</div>'+
     ((st.hostSlot===st.yourSlot&&revealed)?'<button class="btn gold block" id="gNext2" style="margin-top:10px">السؤال اللي بعده</button>':'');
   box.querySelectorAll('.gopt').forEach(b=>b.onclick=async()=>{
     if(revealed||mine.answered) return;
+    NETS.picks[st.q]=+b.dataset.i;
     try{ await netPost('/api/room/answer',{code:NET.code,token:NET.token,slot:NET.slot,q:st.q,choice:+b.dataset.i}); netPoll(); }catch(e){}
   });
   const nx=$('gNext2'); if(nx) nx.onclick=async()=>{ try{ await netPost('/api/room/next',{code:NET.code,token:NET.token,slot:NET.slot}); netPoll(); }catch(e){} };
