@@ -58,7 +58,7 @@ window.__ready=true;
 window.__bootMs=Math.round(performance.now());
 /* تجهيز التفسير في وقت الفراغ عشان يفتح فورًا */
 try{
-  const warm=()=>{ if(document.readyState==='complete'){ setTimeout(()=>{ensureTaf().catch(()=>{});},1200); } else { window.addEventListener('load',()=>setTimeout(()=>{ensureTaf().catch(()=>{});},1200),{once:true}); } };
+  /* التفسير بيتحمّل عند أول ضغط على «تفسير» بس (توفير ١٫٨ ميجا من أول فتح) */
   if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else setTimeout(warm,2500);
 }catch(e){}
 /* ===== فيديو البرنامج (أوفلاين) ===== */
@@ -366,3 +366,12 @@ function gTeamSetup(id){
   });
   window.__gOpen=()=>{ go('games'); gHub(); };
 })();
+
+/* مسافة أو Enter = «الكلمة الجاية» في شاشة التسميع (كمبيوتر) */
+document.addEventListener('keydown',e=>{
+  if(e.key!==' '&&e.key!=='Enter') return;
+  const t=e.target; if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return;
+  const sc=document.getElementById('sc-tasmi'); if(!sc || sc.classList.contains('hidden')) return;
+  const b=document.getElementById('btnNext'); if(!b || b.disabled) return;
+  e.preventDefault(); b.click();
+});

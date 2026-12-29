@@ -10,14 +10,15 @@ PARTS = ['s1_head.html','s2_body.html','s3_core.html','s4_screens.html','s5_tool
 def build(mode='apk'):
     chunks = [open(os.path.join(HERE,p), encoding='utf-8').read() for p in PARTS]
     html = '\n'.join(chunks)
+    # الفيديو مدمج في النسختين (قرار عماد ٢٩ ديسمبر: نسخة الويب كمان)
+    mp4 = os.path.join(HERE,'intro.mp4')
+    if not os.path.exists(mp4): mp4 = os.path.join(HERE,'..','intro.mp4')
+    b64 = base64.b64encode(open(mp4,'rb').read()).decode('ascii')
+    tag = '<source src="intro.mp4" type="video/mp4">'
+    tagnew = '<source src="data:video/mp4;base64,%s" type="video/mp4">' % b64
+    assert tag in html, 'video tag not found'
+    html = html.replace(tag, tagnew)
     if mode == 'apk':
-        mp4 = os.path.join(HERE,'intro.mp4')
-        if not os.path.exists(mp4): mp4 = os.path.join(HERE,'..','intro.mp4')
-        b64 = base64.b64encode(open(mp4,'rb').read()).decode('ascii')
-        old = '<source src="intro.mp4" type="video/mp4">'
-        new = '<source src="data:video/mp4;base64,%s" type="video/mp4">' % b64
-        assert old in html, 'video tag not found'
-        html = html.replace(old, new)
         out = os.environ.get('OUT_APK','/downloads/ehfazha-tahfazak.html')
     else:
         out = os.environ.get('OUT_WEB','/downloads/ehfazha-tahfazak-web.html')
