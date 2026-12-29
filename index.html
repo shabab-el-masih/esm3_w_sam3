@@ -223,17 +223,17 @@ nav button.on{color:var(--gold)}
   align-items:center;justify-content:center;background:var(--card);border:2px solid var(--border);
   font-weight:800;font-size:11px;opacity:.95}
 /* كل كلمة خلية بمقاس محجوز — مفيش أي إزاحة */
-#verseBox .w{position:relative;width:12px;height:40px;min-width:12px;flex:0 0 12px;display:inline-flex;
-  align-items:center;justify-content:center;font-size:0;line-height:0;color:transparent;overflow:visible;
-  border:0 !important;background:none !important;box-shadow:none !important;margin:0;padding:0}
-#verseBox .w::before{content:'';width:12px;height:12px;border-radius:50%;background:rgba(16,33,63,.20)}
-[data-theme="night"] #verseBox .w::before{background:rgba(232,236,248,.52)}
-#verseBox .w.ok::before{background:var(--green)}
-#verseBox .w.bad::before{background:var(--red)}
-#verseBox .w.cur::before{background:transparent;box-shadow:0 0 0 2px var(--goldD) inset}
-#verseBox .w.lncur::before{box-shadow:0 0 0 4px rgba(242,201,76,.22)}
-#verseBox .w.cur.lncur::before{box-shadow:0 0 0 2px var(--goldD) inset}
-/* مستطيل الكلمة الحالية: عنصر واحد عايم، بيتحط بالجافاسكريبت جوه حدود الكارت */
+#verseBox .verse{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;padding:14px 64px 8px 6px}
+#verseBox .w{position:relative;display:inline;font-size:17px;line-height:1.95;color:var(--ink2);
+  background:none;border:0;margin:0;padding:0;border-radius:7px}
+#verseBox .w.ok{color:var(--green)}
+#verseBox .w.bad{color:var(--red)}
+#verseBox .w.cur{background:rgba(242,201,76,.34);outline:2px solid var(--goldD);outline-offset:2px;border-radius:7px}
+[data-theme="night"] #verseBox .w.cur{background:rgba(242,201,76,.24)}
+#verseBox .w.lncur{background:none}
+#verseBox .w.cur.lncur{background:rgba(242,201,76,.34)}
+/* المستطيل العايم بتاع الكلمة اتشال — الكلمة بقت بتظهر في مكانها */
+#verseBox #curWord{display:none !important}
 #curWord{position:absolute;z-index:6;height:40px;display:inline-flex;align-items:center;justify-content:center;
   padding:0 6px;background:var(--card);border:2px solid var(--goldD);border-radius:10px;
   font-size:18px;line-height:1.4;color:var(--ink2);white-space:nowrap;box-sizing:border-box;
@@ -255,9 +255,8 @@ body.voicemode #tapArea .controls,body.voicemode #tapArea .hintline,body.voicemo
 #selfArea .btn{padding:14px 8px;font-size:15px}
 body.selfmode #tapArea .controls,body.selfmode #tapArea .hintline{display:none}
 /* مؤشر الموضع على مستوى السطر: السطر الحالي كله بيتظلّل كوحدة واحدة */
-#verseBox .verse .w.lncur{background:rgba(242,201,76,.34);border-radius:7px;
-  box-shadow:0 0 0 3px rgba(242,201,76,.14)}
-[data-theme="night"] #verseBox .verse .w.lncur{background:rgba(242,201,76,.22);box-shadow:0 0 0 3px rgba(242,201,76,.10)}
+#verseBox .verse .w.lncur{background:none;box-shadow:none}
+[data-theme="night"] #verseBox .verse .w.lncur{background:none;box-shadow:none}
 /* الشاشات الفاضية: قصيرة ومركّزة في نص المساحة + سطر واحد يقول له يعمل إيه */
 .emptybox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   min-height:calc(100vh - 300px);text-align:center;padding:10px 6px}
@@ -1540,15 +1539,15 @@ function ownApp(){
 }
 function voiceStatus(){
   const SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!window.isSecureContext) return {ok:false, code:'insecure', msg:'التسميع بالصوت محتاج البرنامج يتفتح من لينك https أو من جوه نسخة الأندرويد (APK). من ملف محلي أو http المتصفح بيمنع المايك.'};
-  if(ownApp()){
-    const n=window.EHFAZ_SR;
+  const NAT = nativeSR();
+  if(NAT){
     let avail=false;
-    if(n && typeof n.available==='function'){ try{ avail=!!n.available(); }catch(e){} }
+    try{ avail=!!window.EHFAZ_SR.available(); }catch(e){ avail=false; }
     if(avail) return {ok:true, code:'native', msg:''};
-    if(n) return {ok:false, code:'apkpack', msg:'التسميع بالصوت محتاج حزمة اللغة العربية (ar-EG) على الجهاز. نزّلها من: الإعدادات ← النظام ← اللغات ← التعرّف على الصوت ← عربي (مصر) — أو من جوه الإعدادات السريعة هنا. لحد ما تنزّلها كمّل «بالضغط» أو «بالكتابة».'};
-    return {ok:false, code:'apk', msg:'التسميع بالصوت جوه نسخة الأندرويد محتاج محرك تعرّف على الجهاز، وده لسه مش متاح في النسخة اللي معاك. كمّل دلوقتي «بالضغط» (الكلمة الجاية) أو «بالكتابة» — تقدّمك بيتسجّل عادي.'};
+    return {ok:false, code:'apkpack', msg:'التسميع بالصوت محتاج حزمة اللغة العربية (ar-EG) على الجهاز. نزّلها من: الإعدادات ← النظام ← اللغات ← التعرّف على الصوت ← عربي (مصر). لحد ما تنزّلها كمّل «بالضغط» أو «بالكتابة».'};
   }
+  if(!window.isSecureContext) return {ok:false, code:'insecure', msg:'التسميع بالصوت محتاج البرنامج يتفتح من لينك https أو من جوه نسخة الأندرويد (APK). من ملف محلي أو http المتصفح بيمنع المايك.'};
+  if(ownApp()) return {ok:false, code:'apk', msg:'التسميع بالصوت جوه نسخة الأندرويد محتاج محرك تعرّف على الجهاز، وده لسه مش متاح في النسخة اللي معاك. كمّل دلوقتي «بالضغط» (الكلمة الجاية) أو «بالكتابة» — تقدّمك بيتسجّل عادي.'};
   if(inAppBrowser()) return {ok:false, code:'webview', msg:'انت فاتح البرنامج من جوه تطبيق تاني (تليجرام/فيسبوك/انستجرام)، والتطبيقات دي مش بتسمح بالتعرّف على الصوت. افتح نفس الملف في كروم.'};
   if(!SRx) return {ok:false, code:'nosr', msg:'المتصفح اللي انت فاتح بيه البرنامج مش بيدعم التسميع بالصوت. افتح البرنامج في كروم — أو استخدم «الكلمة الجاية» و«بالكتابة».'};
   return {ok:true, code:'ok', msg:''};
@@ -1877,6 +1876,61 @@ function backToChapter(b,c){
 /* ===== التسميع ===== */
 let S=null;
 let SR = null; /* يتبني وقت الضغط على المايك بس — مش عند فتح الصفحة */
+/* ===== التسميع بالصوت جوه الأبك: SpeechRecognizer الأصلي عبر EHFAZ_SR ===== */
+function nativeSR(){
+  try{
+    const n=window.EHFAZ_SR;
+    if(n && typeof n.start==='function' && typeof n.available==='function') return n;
+  }catch(e){}
+  return null;
+}
+function natWords(t){ return (((t||'')+'')).split(/\s+/).filter(Boolean); }
+function ehfazSROn(ev){
+  try{
+    if(!ev) return;
+    const t=ev.type;
+    if(t==='ready'){ finDone={}; heardWords=[]; vj=0; heardSeen=0; lastHeardAt=Date.now(); return; }
+    if(t==='partial'){
+      if(!recOn) return;
+      const w=natWords(ev.text); if(!w.length) return;
+      heardWords=w; lastHeardAt=Date.now();
+      const h=$('heard'); if(h) h.textContent=w.slice(-10).join(' ');
+      return;
+    }
+    if(t==='final'){
+      if(!recOn) return;
+      const w=natWords(ev.text); if(!w.length) return;
+      heardWords=w; lastHeardAt=Date.now();
+      processHeard(w);
+      return;
+    }
+    if(t==='end'){
+      if(recOn && S && !S.ended){ try{ window.EHFAZ_SR.start(); }catch(e){} }
+      return;
+    }
+    if(t==='error'){
+      const c=ev.code||'';
+      if(c==='no-match'||c==='speech-timeout'||c==='busy') return;
+      if(c==='no-permission'){ setNote('البرنامج محتاج إذن المايك. من إعدادات الموبايل ← التطبيقات ← احفظها تحفظك ← الأذونات ← الميكروفون ← سماح.'); stopVoice(); return; }
+      if(c==='network'){ setNote('التعرّف على الصوت محتاج نت أو حزمة عربي على الجهاز. نزّل «عربي (مصر)» من إعدادات الموبايل ← النظام ← اللغات ← التعرّف على الصوت، أو ولّع النت — أو كمّل «بالضغط».'); stopVoice(); return; }
+      if(c==='no-language'){ setNote('محرك التعرّف على الصوت على الجهاز مش فيه عربي (ar-EG). نزّله من: الإعدادات ← النظام ← اللغات ← التعرّف على الصوت ← عربي (مصر). لحد ما تنزّله كمّل «بالضغط» أو «بالكتابة».'); stopVoice(); return; }
+      if(c==='audio'){ setNote('مش لاقي مايك على الجهاز.'); stopVoice(); return; }
+      setNote('التسميع بالصوت وقف. جرّب تاني أو كمّل «بالضغط».'); stopVoice(); return;
+    }
+  }catch(e){}
+}
+try{ window.EHFAZ_SR_ON=ehfazSROn; }catch(e){}
+function nativeStart(){
+  try{
+    recOn=true;
+    finDone={}; heardWords=[]; vj=0; heardSeen=0; lastHeardAt=Date.now();
+    window.EHFAZ_SR.start();
+    const d=$('micDot'); if(d) d.classList.add('on');
+    setMicLabel('وقف السماع');
+    setNote('بسمعك… اقرأ على مهلك.'); setStat('بسمعك…','live'); micWaveOn(true);
+    startSilenceWatch();
+  }catch(err){ recOn=false; setNote('مش قادر أشغّل المايك. جرّب «الكلمة الجاية».'); }
+}
 function srCtor(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
 let rec=null, recOn=false, heardWords=[], vj=0, corrTimer=null, typeCorrTimer=null, heardSeen=0, lastHeardAt=Date.now(), finDone={};
 
@@ -2362,13 +2416,16 @@ function micClose(){
 function startVoice(){
   const vsx=voiceStatus();
   if(!vsx.ok){ setNote(vsx.msg); return; }
-  if(!srCtor()){ setNote('المتصفح ده مش بيدعم التسميع بالصوت. استخدم «الكلمة الجاية» أو «بالكتابة».'); return; }
+  const NAT=nativeSR();
+  if(!NAT && !srCtor()){ setNote('المتصفح ده مش بيدعم التسميع بالصوت. استخدم «الكلمة الجاية» أو «بالكتابة».'); return; }
   if(recOn || !S) return;
   recOn=true;                       // نمنع البدء مرتين
+  if(NAT){ startRec(); return; }    // جوه الأبك: SpeechRecognizer الأصلي مباشرة، من غير getUserMedia
   // الإذن/الستريم مرة واحدة بس — لو مفتوح خلاص مش بنطلبه تاني
   micOpen().then(()=>{ if(recOn && S && !S.ended) startRec(); });
 }
 function startRec(){
+  if(nativeSR()){ return nativeStart(); }
   try{
     if(!SR) SR=srCtor();
     rec=new SR();
@@ -2410,6 +2467,7 @@ function startRec(){
 function stopVoice(){
   recOn=false;
   if(rec){ try{ rec.onend=null; rec.stop(); }catch(e){} rec=null; }
+  if(nativeSR()){ try{ window.EHFAZ_SR.stop(); }catch(e){} }
   const d=$('micDot'); if(d) d.classList.remove('on');
   setMicLabel('ابدأ التسميع بالصوت');
   setStat('جاهز'); micWaveOn(false);

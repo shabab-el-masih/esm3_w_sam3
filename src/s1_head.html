@@ -223,17 +223,17 @@ nav button.on{color:var(--gold)}
   align-items:center;justify-content:center;background:var(--card);border:2px solid var(--border);
   font-weight:800;font-size:11px;opacity:.95}
 /* كل كلمة خلية بمقاس محجوز — مفيش أي إزاحة */
-#verseBox .w{position:relative;width:12px;height:40px;min-width:12px;flex:0 0 12px;display:inline-flex;
-  align-items:center;justify-content:center;font-size:0;line-height:0;color:transparent;overflow:visible;
-  border:0 !important;background:none !important;box-shadow:none !important;margin:0;padding:0}
-#verseBox .w::before{content:'';width:12px;height:12px;border-radius:50%;background:rgba(16,33,63,.20)}
-[data-theme="night"] #verseBox .w::before{background:rgba(232,236,248,.52)}
-#verseBox .w.ok::before{background:var(--green)}
-#verseBox .w.bad::before{background:var(--red)}
-#verseBox .w.cur::before{background:transparent;box-shadow:0 0 0 2px var(--goldD) inset}
-#verseBox .w.lncur::before{box-shadow:0 0 0 4px rgba(242,201,76,.22)}
-#verseBox .w.cur.lncur::before{box-shadow:0 0 0 2px var(--goldD) inset}
-/* مستطيل الكلمة الحالية: عنصر واحد عايم، بيتحط بالجافاسكريبت جوه حدود الكارت */
+#verseBox .verse{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;padding:14px 64px 8px 6px}
+#verseBox .w{position:relative;display:inline;font-size:17px;line-height:1.95;color:var(--ink2);
+  background:none;border:0;margin:0;padding:0;border-radius:7px}
+#verseBox .w.ok{color:var(--green)}
+#verseBox .w.bad{color:var(--red)}
+#verseBox .w.cur{background:rgba(242,201,76,.34);outline:2px solid var(--goldD);outline-offset:2px;border-radius:7px}
+[data-theme="night"] #verseBox .w.cur{background:rgba(242,201,76,.24)}
+#verseBox .w.lncur{background:none}
+#verseBox .w.cur.lncur{background:rgba(242,201,76,.34)}
+/* المستطيل العايم بتاع الكلمة اتشال — الكلمة بقت بتظهر في مكانها */
+#verseBox #curWord{display:none !important}
 #curWord{position:absolute;z-index:6;height:40px;display:inline-flex;align-items:center;justify-content:center;
   padding:0 6px;background:var(--card);border:2px solid var(--goldD);border-radius:10px;
   font-size:18px;line-height:1.4;color:var(--ink2);white-space:nowrap;box-sizing:border-box;
@@ -255,9 +255,8 @@ body.voicemode #tapArea .controls,body.voicemode #tapArea .hintline,body.voicemo
 #selfArea .btn{padding:14px 8px;font-size:15px}
 body.selfmode #tapArea .controls,body.selfmode #tapArea .hintline{display:none}
 /* مؤشر الموضع على مستوى السطر: السطر الحالي كله بيتظلّل كوحدة واحدة */
-#verseBox .verse .w.lncur{background:rgba(242,201,76,.34);border-radius:7px;
-  box-shadow:0 0 0 3px rgba(242,201,76,.14)}
-[data-theme="night"] #verseBox .verse .w.lncur{background:rgba(242,201,76,.22);box-shadow:0 0 0 3px rgba(242,201,76,.10)}
+#verseBox .verse .w.lncur{background:none;box-shadow:none}
+[data-theme="night"] #verseBox .verse .w.lncur{background:none;box-shadow:none}
 /* الشاشات الفاضية: قصيرة ومركّزة في نص المساحة + سطر واحد يقول له يعمل إيه */
 .emptybox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   min-height:calc(100vh - 300px);text-align:center;padding:10px 6px}
