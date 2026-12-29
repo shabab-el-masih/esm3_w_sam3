@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# بناء «اسمع وسمّع الكتاب المقدس» من الأجزاء
-#   python3 build5.py       -> نسخة APK (فيديو مدمج)  /downloads/ehfaz-kitabak-v5.html
-#   python3 build5.py web   -> نسخة الويب             /downloads/ehfaz-kitabak-web.html
+# بناء «احفظها تحفظك — اسمع وسمّع الكتاب المقدس» من الأجزاء
+#   python3 build5.py       -> نسخة APK (فيديو مدمج)  /downloads/ehfazha-tahfazak.html
+#   python3 build5.py web   -> نسخة الويب             /downloads/ehfazha-tahfazak-web.html
 import sys, os, base64, hashlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,9 +18,9 @@ def build(mode='apk'):
         new = '<source src="data:video/mp4;base64,%s" type="video/mp4">' % b64
         assert old in html, 'video tag not found'
         html = html.replace(old, new)
-        out = os.environ.get('OUT_APK','/downloads/ehfaz-kitabak-v5.html')
+        out = os.environ.get('OUT_APK','/downloads/ehfazha-tahfazak.html')
     else:
-        out = os.environ.get('OUT_WEB','/downloads/ehfaz-kitabak-web.html')
+        out = os.environ.get('OUT_WEB','/downloads/ehfazha-tahfazak-web.html')
     data = html.encode('utf-8')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out,'wb').write(data)

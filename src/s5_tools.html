@@ -67,8 +67,8 @@ function buildShareCanvas(b,c,from,to,stats){
   /* العنوان */
   x.textAlign='center'; x.direction='rtl';
   let tf=44; x.font='800 '+tf+'px '+P_F;
-  while(x.measureText('اسمع وسمّع الكتاب المقدس').width>520 && tf>28){ tf--; x.font='800 '+tf+'px '+P_F; }
-  x.fillStyle=P_GOLD; x.fillText('اسمع وسمّع الكتاب المقدس', PCX, PY+70);
+  while(x.measureText('احفظها تحفظك').width>520 && tf>28){ tf--; x.font='800 '+tf+'px '+P_F; }
+  x.fillStyle=P_GOLD; x.fillText('احفظها تحفظك', PCX, PY+70);
   x.fillStyle='#ffe9a8'; x.font='700 25px '+P_F;
   x.fillText('شهادة تسميع', PCX, PY+108);
   x.strokeStyle=P_GOLD; x.lineWidth=3; x.beginPath();
@@ -132,7 +132,7 @@ function buildShareCanvas(b,c,from,to,stats){
   x.fillStyle='rgba(244,242,240,.72)'; x.font='700 21px '+P_F;
   x.fillText('الكتاب المقدس — موقع الأنبا تكلا هيمانوت', PCX, HH-92);
   x.fillStyle='rgba(244,242,240,.55)'; x.font='700 19px '+P_F;
-  x.fillText('اسمع وسمّع الكتاب المقدس · برنامج شباب المسيح', PCX, HH-58);
+  x.fillText('احفظها تحفظك · اسمع وسمّع الكتاب المقدس · برنامج شباب المسيح', PCX, HH-58);
   return cv;
 }
 function shareImage(b,c,from,to,stats){
@@ -140,9 +140,9 @@ function shareImage(b,c,from,to,stats){
     const cv=buildShareCanvas(b,c,from,to,stats);
     cv.toBlob(blob=>{
       if(!blob) return;
-      const file=new File([blob],'اسمع-وسمّع-الكتاب-المقدس.png',{type:'image/png'});
+      const file=new File([blob],'احفظها-تحفظك.png',{type:'image/png'});
       if(navigator.canShare && navigator.canShare({files:[file]})){
-        navigator.share({files:[file], title:'اسمع وسمّع الكتاب المقدس'}).catch(()=>{});
+        navigator.share({files:[file], title:'احفظها تحفظك'}).catch(()=>{});
       } else {
         const a=document.createElement('a');
         a.href=URL.createObjectURL(blob);
@@ -154,7 +154,7 @@ function shareImage(b,c,from,to,stats){
 }
 $('btnShare').onclick=()=>{ if(S){ const tot=(S.correct||0)+(S.wrong||0); const pct=tot?Math.round((S.correct||0)*100/tot):100; shareImage(S.b,S.c,S.from,S.to,{pct:pct,wrong:S.wrong||0}); } };
 function shareText(b,c,v){
-  const txt=BOOKS[b].chapters[c-1][v-1]+'\n— '+ref(b,c,v)+'\n(اسمع وسمّع الكتاب المقدس)';
+  const txt=BOOKS[b].chapters[c-1][v-1]+'\n— '+ref(b,c,v)+'\n(احفظها تحفظك — اسمع وسمّع الكتاب المقدس)';
   if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
   if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(()=>{
     $('shBody').insertAdjacentHTML('afterbegin','<p class="small muted center" style="margin:4px 0">اتنسخ النص.</p>');
