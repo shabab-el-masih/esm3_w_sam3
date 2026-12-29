@@ -1,0 +1,4 @@
+# المفاتيح ممنوعة في الريبو
+*.keystore
+.kspass*
+android/assets/
